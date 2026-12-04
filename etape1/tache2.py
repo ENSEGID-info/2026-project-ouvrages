@@ -40,3 +40,6 @@ def taux_donnees(inventaire: gpd.GeoDataFrame) -> pd.DataFrame :
             Tableau contenant pour chaque type d'information, le nombre et le % d'ouvrages possÃ©dant une donnée
     """
     pass
+
+def taux_donnees():
+    nb_ouvrages=len(inventaire)
