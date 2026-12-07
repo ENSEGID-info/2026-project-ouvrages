@@ -41,5 +41,16 @@ def taux_donnees(inventaire: gpd.GeoDataFrame) -> pd.DataFrame :
     """
     pass
 
-def taux_donnees():
-    nb_ouvrages=len(inventaire)
+def comparaison_source1(inventaire):
+    bd_topo=0
+    roe=0
+    les_deux=0
+    for source in inventaire["sources"]:
+        if source in "BD_TOPO" and source in "ROE":
+            les_deux+=1
+        elif source in "BD TOPO":
+            bd_topo+=1
+        else source in "ROE":
+            roe+=1
+    comparaison=pd.DataFrame({"source":["BD TOPO seulement", "ROE seulement","les deux",nb_ouvrages:[bd_topo, roe, les_deux]]})
+    return comparaison
