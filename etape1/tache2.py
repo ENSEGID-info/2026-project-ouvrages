@@ -43,7 +43,7 @@
 import geopandas as gpd
 import pandas as pd
 
-def comparaison_source1(inventaire):
+def comparaison_source1(inventaire): #programme si odile précise d'où viennent les infos, sinon les cherche moi...
     bd_topo=0
     roe=0
     les_deux=0
@@ -58,13 +58,20 @@ def comparaison_source1(inventaire):
     comparaison=pd.DataFrame({"source":["BD TOPO seulement", "ROE seulement","les deux"],"nb_ouvrages":[bd_topo, roe, les_deux]})
     return comparaison
 
-def figure_hauteur_de_chute(inventaire):
+def figure_hauteur_de_chute(inventaire): #col ou ligne vont dépendre du sens du tableaude l'inventaire d'Odile. 
     for colonne in inventaire:
-        usage=colonne[1]
-        hauteur_chute=colonne[2]
+        usage=colonne[]
+        hauteur_chute=colonne[]
         figure=plt.figure(usage,hauteur_chute)
         plt.xlabel("Usage de l'ouvrage")
         plt.ylabel("Hauteur de chaute (en m)")
         plt.title("Hauteur de chaute (en m) en fonction de l'usage de l'ouvrage")
         return figure
+    
+def taux_donnes(inventaire):
+    tableau=[]
+    for colonne in inventaire:
+        
+    taux=pd.DataFrame(tableau)
+    return taux
     
