@@ -42,6 +42,7 @@
 #     pass
 import geopandas as gpd
 import pandas as pd
+
 def comparaison_source1(inventaire):
     bd_topo=0
     roe=0
@@ -56,3 +57,14 @@ def comparaison_source1(inventaire):
             roe+=1
     comparaison=pd.DataFrame({"source":["BD TOPO seulement", "ROE seulement","les deux"],"nb_ouvrages":[bd_topo, roe, les_deux]})
     return comparaison
+
+def figure_hauteur_de_chute(inventaire):
+    for colonne in inventaire:
+        usage=colonne[1]
+        hauteur_chute=colonne[2]
+        figure=plt.figure(usage,hauteur_chute)
+        plt.xlabel("Usage de l'ouvrage")
+        plt.ylabel("Hauteur de chaute (en m)")
+        plt.title("Hauteur de chaute (en m) en fonction de l'usage de l'ouvrage")
+        return figure
+    
