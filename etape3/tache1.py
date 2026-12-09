@@ -1,26 +1,55 @@
-#Maugan
+def taux_étagement (denivele,hauteur_chute):
+    if denivele <= 0:
+        return False
 
-# Entrée : taux_étagement(hauteur_de_chute:float,dénivelé_littoral:float) 
-    # La fonction prend en argument la hauteur de chute et le dénivelé 
-# littoral de chaque ouvrage et renvoie leur différence, c'est-à-dire le taux d'étagement.
-# Sortie : float
-pass
-
-
-# Entrée : (profil_avec : list, profil_sans:list)
-# A partir des tableaux des profils données par le sous-groupe 
-# précédent, la fonction réalise la soustraction pour obtenir 
-# le tableau des écarts entre les deux profils.
-# Sortie : list
-pass
+    if hauteur_chute < 0:
+        return False
+    else :
+        taux = (hauteur_chute / denivele) * 100
+        
+    return taux
 
 
-# Entrée : volume_stocké(écart_profil : list, largeur_lit : float)
-# La fonction récupère le tableau des écarts auquel elle multiplie 
-# la largeur du lit déterminé via BDTOPO
-# Sortie : list
-pass
+import numpy as np
 
 
+def calcul_ecarts(profil_actuel, profil_reconstruit):
+
+    if len(profil_actuel) != len(profil_reconstruit):
+        return False
+
+    else : 
+        ecarts = np.array(profil_actuel) - np.array(profil_reconstruit)
+
+    tableau_ecarts = np.DataFrame({"Profil actuel (m)": profil_actuel,"Profil reconstruit (m)": profil_reconstruit,"Écart (m)": ecarts})
+
+    return tableau_ecarts
+
+
+import numpy as np
+
+
+
+def calcul_volume(ecarts, distances_cours, largeur_lit): # distance_cours=distances entre les points de mesure le long du cours d'eau
+    
+    ecarts = np.abs(np.array(ecarts, dtype=float))
+    distances = np.array(distances, dtype=float)
+
+    if len(ecarts) != len(distances):
+        return False
+
+    if largeur_lit <= 0:
+      return False
+
+    if len(ecarts) < 2:
+        return False
+
+    longueurs = np.diff(distances)
+
+    if np.any(longueurs <= 0):
+       return False
+
+    volume_eau = np.sum(((ecarts[:-1] + ecarts[1:]) / 2) * longueurs) * largeur_lit
+    return volume_eau
 
 
