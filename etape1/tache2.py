@@ -44,9 +44,13 @@ import geopandas as gpd
 import pandas as pd
 import matplotlib.pyplot as plt
 import csv 
-with open("inventaire_ouvrages.csv", newline='') as csvfile:
-    inventaire_ouvrages=csv.Reader(csvfile)
-    
+# with open("H:/TD_info/inventaire_ouvrages.csv", newline='') as csvfile:
+#     inventaire_ouvrages=csv.DictReader(csvfile)
+
+
+with open("H:/TD_info/inventaire_ouvrages.csv",encoding="cp1252",newline='') as f:
+        inventaire_ouvrages = list(csv.DictReader(f))
+        
     
 
 def comparaison_source1(inventaire_ouvrages): #programme si odile précise d'où viennent les infos, sinon les cherche moi...
@@ -78,13 +82,12 @@ def figure_hauteur_de_chute(inventaire_ouvrages): #col ou ligne vont dépendre d
         plt.title("Hauteur de chaute (en m) en fonction de l'usage de l'ouvrage")
         return figure
     
+""" 
     
-    
-def taux_donnes(inventaire_ouvrages):
+def taux_donnees(inventaire_ouvrages):
     tableau=[]
     nom=["id","sources","type","état","usage","hauteur_de_chute"]
-    total=len(inventaire) 
-    for colonne in inventaire:
+    for colonne in inventaire_ouvrages:
         nb=0
         for ligne in colonne:
             if ligne==-9999 or ligne=="inconnu":
@@ -96,4 +99,44 @@ def taux_donnes(inventaire_ouvrages):
             tableau.append(nom, nb, pourcentage)
             taux=pd.DataFrame(tableau)
     return taux
-    
+
+taux_donnees(inventaire_ouvrages)
+#total=inventaire_ouvrages[colonne].sum()
+"""
+
+
+def taux_donnes(inventaire_ouvrages):
+    tableau = []
+    nom = ["sources", "type", "état", "usage", "hauteur_de_chute"]
+    for colonne in nom:
+        total = 0
+        nb = 0
+        for ouvrage in inventaire_ouvrages:
+            print(colonne)
+            #valeur = ouvrage[colonne]
+            if valeur != "":
+                total += 1
+
+                if valeur == "-9999" or valeur == "inconnu":
+                    nb += 1
+        if total > 0:
+            pourcentage = ((total - nb) / total) * 100
+        else:
+            pourcentage = 0
+        tableau.append([colonne, total, nb, pourcentage])
+    taux = pd.DataFrame(
+        tableau,
+        columns=["colonne", "total", "valeurs_manquantes", "taux_de_donnees"])
+    return taux
+
+
+taux_donnes(inventaire_ouvrages)
+
+
+
+
+
+
+
+
+
