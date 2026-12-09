@@ -42,13 +42,19 @@
 #     pass
 import geopandas as gpd
 import pandas as pd
+import matplotlib.pyplot as plt
+import csv 
+with open("inventaire.csv", newline='') as csvfile:
+    inventaire=csv.Reader(csvfile)
+    
+    
 
 def comparaison_source1(inventaire): #programme si odile précise d'où viennent les infos, sinon les cherche moi...
     bd_topo=0
     roe=0
     les_deux=0
     for ligne in inventaire:
-        source=ligne[0]
+        source=colonne[1]
         if "BD_TOPO" in source and "ROE" in source:
             les_deux+=1
         elif "BD TOPO" in source:
@@ -58,20 +64,36 @@ def comparaison_source1(inventaire): #programme si odile précise d'où viennent
     comparaison=pd.DataFrame({"source":["BD TOPO seulement", "ROE seulement","les deux"],"nb_ouvrages":[bd_topo, roe, les_deux]})
     return comparaison
 
+
+
+
+
 def figure_hauteur_de_chute(inventaire): #col ou ligne vont dépendre du sens du tableaude l'inventaire d'Odile. 
     for colonne in inventaire:
-        usage=colonne[]
-        hauteur_chute=colonne[]
+        usage=colonne[4]
+        hauteur_chute=colonne[5]
         figure=plt.figure(usage,hauteur_chute)
         plt.xlabel("Usage de l'ouvrage")
         plt.ylabel("Hauteur de chaute (en m)")
         plt.title("Hauteur de chaute (en m) en fonction de l'usage de l'ouvrage")
         return figure
     
+    
+    
 def taux_donnes(inventaire):
     tableau=[]
+    nom=["id","sources","type","état","usage","hauteur_de_chute"]
+    total=len(inventaire) 
     for colonne in inventaire:
-        
-    taux=pd.DataFrame(tableau)
+        nb=0
+        for ligne in colonne:
+            if ligne==-9999 or ligne=="inconnu":
+                nb+=1
+        if total>0:
+            pourcentage=((total-nb)/total)*100
+        else:
+            pourcentage=0
+            tableau.append(nom, nb, pourcentage)
+            taux=pd.DataFrame(tableau)
     return taux
     
