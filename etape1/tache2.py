@@ -44,12 +44,12 @@ import geopandas as gpd
 import pandas as pd
 import matplotlib.pyplot as plt
 import csv 
-with open("inventaire.csv", newline='') as csvfile:
-    inventaire=csv.Reader(csvfile)
+with open("inventaire_ouvrages.csv", newline='') as csvfile:
+    inventaire_ouvrages=csv.Reader(csvfile)
     
     
 
-def comparaison_source1(inventaire): #programme si odile précise d'où viennent les infos, sinon les cherche moi...
+def comparaison_source1(inventaire_ouvrages): #programme si odile précise d'où viennent les infos, sinon les cherche moi...
     bd_topo=0
     roe=0
     les_deux=0
@@ -68,7 +68,7 @@ def comparaison_source1(inventaire): #programme si odile précise d'où viennent
 
 
 
-def figure_hauteur_de_chute(inventaire): #col ou ligne vont dépendre du sens du tableaude l'inventaire d'Odile. 
+def figure_hauteur_de_chute(inventaire_ouvrages): #col ou ligne vont dépendre du sens du tableaude l'inventaire d'Odile. 
     for colonne in inventaire:
         usage=colonne[4]
         hauteur_chute=colonne[5]
@@ -80,7 +80,7 @@ def figure_hauteur_de_chute(inventaire): #col ou ligne vont dépendre du sens du
     
     
     
-def taux_donnes(inventaire):
+def taux_donnes(inventaire_ouvrages):
     tableau=[]
     nom=["id","sources","type","état","usage","hauteur_de_chute"]
     total=len(inventaire) 
