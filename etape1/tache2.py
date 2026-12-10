@@ -83,11 +83,11 @@ def figure_hauteur_de_chute(inventaire_ouvrages): #col ou ligne vont dépendre d
 
 def taux_donnes(inventaire_ouvrages):
     tableau = []
-    nom = ["sources", "type", "état", "usage", "hauteur_de_chute"]
+    nom = ["source", "type", "état", "usage", "hauteur_de_chute"]
     total=len(inventaire_ouvrages)
     for colonne in nom:
         nb=0
-        for ouvrage in inventaire_ouvrages.iterrows():#parcourir les lignes d'un dataframe
+        for index,ouvrage in inventaire_ouvrages.iterrows(): #parcourir les lignes d'un dataframe
             valeur = ouvrage[colonne]
             if valeur != "" or valeur== "-9999" or valeur == "inconnu":
                 nb+=1
@@ -107,7 +107,28 @@ def taux_donnes(inventaire_ouvrages):
 
 
 
-
+def taux_donnes1(inventaire_ouvrages):
+    tableau = []
+    nom = ["source", "type", "état", "usage", "hauteur de"]
+    total = len(inventaire_ouvrages)
+    for colonne in nom:
+        nb = 0
+        for index, ouvrage in inventaire_ouvrages.iterrows():
+            valeur = ouvrage[colonne]
+            if valeur == "" or valeur == "-9999" or valeur == "inconnu" or valeur is None:
+                nb += 1
+        if total > 0:
+            pourcentage = ((total - nb) / total) * 100
+        else:
+            pourcentage = 0
+        tableau.append([colonne,total,nb,round(pourcentage, 2)])
+    taux = pd.DataFrame(tableau,columns=["colonne","total","valeurs_manquantes","taux_de_donnees"])
+    geometries = []
+    for i in range(len(taux)):
+        geometries.append(inventaire_ouvrages.geometry.iloc[i])
+        taux = gpd.GeoDataFrame(taux,geometry=geometries,crs=inventaire_ouvrages.crs)
+    return taux
+    
 
 
 
