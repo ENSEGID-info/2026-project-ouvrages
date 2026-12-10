@@ -72,8 +72,8 @@ def comparaison_source1(inventaire_ouvrages): #programme si odile précise d'où
 
 def figure_hauteur_de_chute(inventaire_ouvrages): #col ou ligne vont dépendre du sens du tableaude l'inventaire d'Odile. 
     for colonne in inventaire_ouvrages:
-        usage=colonne[4]
-        hauteur_chute=colonne[5]
+        usage=colonne[0]
+        hauteur_chute=colonne[1]
         figure=plt.figure(usage,hauteur_chute)
         plt.xlabel("Usage de l'ouvrage")
         plt.ylabel("Hauteur de chaute (en m)")
@@ -125,10 +125,44 @@ def taux_donnes1(inventaire_ouvrages):
     taux = pd.DataFrame(tableau,columns=["colonne","total","valeurs_manquantes","taux_de_donnees"])
     geometries = []
     for i in range(len(taux)):
-        geometries.append(inventaire_ouvrages.geometry.iloc[i])
+        x = inventaire_ouvrages.iloc[i]["X"]
+        y = inventaire_ouvrages.iloc[i]["Y"]
         taux = gpd.GeoDataFrame(taux,geometry=geometries,crs=inventaire_ouvrages.crs)
+        taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8")
     return taux
     
 
+def comparaison_source1(inventaire_ouvrages):
 
+    bd_topo = 0
+    roe = 0
+    les_deux = 0
+
+    for index, ligne in inventaire_ouvrages.iterrows():
+
+        source = ligne["source"]
+
+        if "BD_TOPO" in source and "ROE" in source:
+            les_deux += 1
+
+        elif "BD_TOPO" in source or "BD TOPO" in source:
+            bd_topo += 1
+
+        elif "ROE" in source:
+            roe += 1
+
+    comparaison = pd.DataFrame({
+        "source": [
+            "BD TOPO seulement",
+            "ROE seulement",
+            "Les deux"
+        ],
+        "nb_ouvrages": [
+            bd_topo,
+            roe,
+            les_deux
+        ]
+    })
+
+    return comparaison
 
