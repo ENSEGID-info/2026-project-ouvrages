@@ -44,20 +44,18 @@ import geopandas as gpd
 import pandas as pd
 import matplotlib.pyplot as plt
 import csv 
-# with open("H:/TD_info/inventaire_ouvrages.csv", newline='') as csvfile:
-#     inventaire_ouvrages=csv.DictReader(csvfile)
 
-
-with open("H:/TD_info/inventaire_ouvrages.csv",encoding="cp1252",newline='') as f:
-        inventaire_ouvrages = list(csv.DictReader(f))
         
-    
-
+inventaire_ouvrages=gpd.read_file("H:/TD_info/shapefiles/shapefiles")
+print(inventaire_ouvrages.columns) 
+print(inventaire_ouvrages.head())
+inventaire_ouvrages.plot()
+plt.show()
 def comparaison_source1(inventaire_ouvrages): #programme si odile précise d'où viennent les infos, sinon les cherche moi...
     bd_topo=0
     roe=0
     les_deux=0
-    for ligne in inventaire:
+    for ligne in inventaire_ouvrages:
         source=colonne[1]
         if "BD_TOPO" in source and "ROE" in source:
             les_deux+=1
@@ -73,7 +71,7 @@ def comparaison_source1(inventaire_ouvrages): #programme si odile précise d'où
 
 
 def figure_hauteur_de_chute(inventaire_ouvrages): #col ou ligne vont dépendre du sens du tableaude l'inventaire d'Odile. 
-    for colonne in inventaire:
+    for colonne in inventaire_ouvrages:
         usage=colonne[4]
         hauteur_chute=colonne[5]
         figure=plt.figure(usage,hauteur_chute)
@@ -81,56 +79,29 @@ def figure_hauteur_de_chute(inventaire_ouvrages): #col ou ligne vont dépendre d
         plt.ylabel("Hauteur de chaute (en m)")
         plt.title("Hauteur de chaute (en m) en fonction de l'usage de l'ouvrage")
         return figure
-    
-""" 
-    
-def taux_donnees(inventaire_ouvrages):
-    tableau=[]
-    nom=["id","sources","type","état","usage","hauteur_de_chute"]
-    for colonne in inventaire_ouvrages:
-        nb=0
-        for ligne in colonne:
-            if ligne==-9999 or ligne=="inconnu":
-                nb+=1
-        if total>0:
-            pourcentage=((total-nb)/total)*100
-        else:
-            pourcentage=0
-            tableau.append(nom, nb, pourcentage)
-            taux=pd.DataFrame(tableau)
-    return taux
-
-taux_donnees(inventaire_ouvrages)
-#total=inventaire_ouvrages[colonne].sum()
-"""
 
 
 def taux_donnes(inventaire_ouvrages):
     tableau = []
     nom = ["sources", "type", "état", "usage", "hauteur_de_chute"]
+    total=len(inventaire_ouvrages)
     for colonne in nom:
-        total = 0
-        nb = 0
-        for ouvrage in inventaire_ouvrages:
-            print(colonne)
-            #valeur = ouvrage[colonne]
-            if valeur != "":
-                total += 1
-
-                if valeur == "-9999" or valeur == "inconnu":
-                    nb += 1
-        if total > 0:
-            pourcentage = ((total - nb) / total) * 100
-        else:
-            pourcentage = 0
-        tableau.append([colonne, total, nb, pourcentage])
-    taux = pd.DataFrame(
-        tableau,
-        columns=["colonne", "total", "valeurs_manquantes", "taux_de_donnees"])
+        nb=0
+        for ouvrage in inventaire_ouvrages.iterrows():#parcourir les lignes d'un dataframe
+            valeur = ouvrage[colonne]
+            if valeur != "" or valeur== "-9999" or valeur == "inconnu":
+                nb+=1
+            if total > 0:
+                pourcentage = ((total - nb) / total) * 100
+            else:
+                pourcentage = 0
+    tableau.append([colonne, total, nb, pourcentage])
+    taux = pd.DataFrame(tableau,columns=["colonne", "total", "valeurs_manquantes", "taux_de_donnees"])
+    geometries=[]
+    for i in range(len(taux)):
+        geometries.append(inventaire_ouvrages.geometry.iloc[0])
+    taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8")
     return taux
-
-
-taux_donnes(inventaire_ouvrages)
 
 
 
