@@ -1,9 +1,10 @@
 # Barry_Abdoul
-import geopandas as gpd 
+import geopandas as gpd
+import topotoolbox as tt
+import numpy as np
 
 
-
-def BD_TOPO(chemin_BD_TOPO):
+def BD_TOPO(chemin_BD_TOPO, chemin_MNT):  
     """
     La fonction extrait la surface d'eau en amont de l'ouvrage et la surface 
     d'eau du bassin versant total
@@ -21,10 +22,33 @@ def BD_TOPO(chemin_BD_TOPO):
     surface_eau_bassin_versant : float
         surface d'eau du bassin versant total
     """
-    
-    
-    
-    return surface_eau_amont_ouvrage, surface_eau_bassin_versant
+
+    zones = gpd.read_file(chemin_BD_TOPO)
+
+    print(zones.columns)
+    print(zones.crs)
+
+    # Surface totale des zones en eau
+    surface_eau_bassin_versant = zones.geometry.area.sum()
+
+    # Charger le MNT
+    dem = tt.load_dem(chemin_MNT)
+
+    # Réseau d'écoulement
+    flow = tt.FlowObject(dem)
+
+    # Position de l'ouvrage (à modifier)
+    point_ouvrage = np.zeros(dem.shape, dtype=bool)
+    point_ouvrage[100, 200] = True
+
+    # Calcul de la zone amont
+    point_ouvrage = flow.grid(point_ouvrage)
+    zone_amont = flow.dependencemap(point_ouvrage)
+
+    print("MNT :", dem.shape)
+    print("Zone amont calculée !")
+
+    return surface_eau_bassin_versant
 
 
 
@@ -43,6 +67,7 @@ def volume_vallée(volume_stocké : float):
     -------
     sum : float
     """
+    pass
     
     
     
@@ -61,9 +86,10 @@ def part_bassin (surface_eau_ouvrage : float, surface_eau_bassin : float):
     -------
     (surface_eau_ouvrage/surface_eau_bassin)*100 : float
     """
+    pass
     
-    
-
+chemin_BD_TOPO = "C:\\Users\\abarry007\\Downloads\\BDTOPO\\BDTOPO\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO\\1_DONNEES_LIVRAISON_2026-09-00210\\BDT_3-5_SHP_LAMB93_D064_ED2026-09-15\\HYDROGRAPHIE\\SURFACE_HYDROGRAPHIQUE.shp"
+BD_TOPO(chemin_BD_TOPO)
 
     
     
