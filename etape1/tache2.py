@@ -100,7 +100,7 @@ print(inventaire_ouvrages["haut_chute"])
 
 
 def figure_hauteur_de_chute4(inventaire_ouvrages):
-    figure = plt.figure()
+    figure = plt.figure(figsize=(22, 6))
     usages = []
     hauteurs = []
     for index, ouvrage in inventaire_ouvrages.iterrows():
@@ -111,9 +111,10 @@ def figure_hauteur_de_chute4(inventaire_ouvrages):
         if usage not in ["-9999", "", "inconnu", "nan"] and pd.notna(hauteur_chute) and hauteur_chute >= 0:
             usages.append(usage)
             hauteurs.append(hauteur_chute)
-    plt.bar(usages, hauteurs)
+    plt.bar(usages, hauteurs, width=0.5)
     plt.xlabel("Usage de l'ouvrage")
     plt.ylabel("Hauteur de chute (en m)")
     plt.title("Hauteur de chute en fonction de l'usage de l'ouvrage")
+    plt.tight_layout()
     plt.show()
     return figure
