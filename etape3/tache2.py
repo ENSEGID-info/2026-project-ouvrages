@@ -2,6 +2,7 @@
 import geopandas as gpd
 import topotoolbox as tt
 import numpy as np
+import rasterio
 
 
 
@@ -33,14 +34,18 @@ def BD_TOPO(chemin_BD_TOPO, chemin_MNT):
     surface_eau_bassin_versant = zones.geometry.area.sum()
 
     # Charger le MNT
-    dem = tt.load_dem(chemin_MNT)
+    dem = tt.read_tif(chemin_MNT)
+    print("Dimensions du MNT :", dem.shape)
 
     # Réseau d'écoulement
     flow = tt.FlowObject(dem)
 
     # Position de l'ouvrage (à modifier)
     point_ouvrage = np.zeros(dem.shape, dtype=bool)
-    point_ouvrage[100, 200] = True
+    ligne = dem.shape[0] // 2
+    colonne = dem.shape[1] // 2
+    
+    point_ouvrage[ligne, colonne] = True
 
     # Calcul de la zone amont
     point_ouvrage = flow.grid(point_ouvrage)
@@ -89,8 +94,9 @@ def part_bassin (surface_eau_ouvrage : float, surface_eau_bassin : float):
     """
     pass
     
-chemin_BD_TOPO = "C:\\Users\\abarry007\\Downloads\\BDTOPO\\BDTOPO\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO\\1_DONNEES_LIVRAISON_2026-09-00210\\BDT_3-5_SHP_LAMB93_D064_ED2026-09-15\\HYDROGRAPHIE\\SURFACE_HYDROGRAPHIQUE.shp"
-BD_TOPO(chemin_BD_TOPO)
+chemin_BD_TOPO = "H:\\AD\TD_info\\donnees\\donnees_originales\\BDTOPO\\BDTOPO\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO\\1_DONNEES_LIVRAISON_2026-09-00210\\BDT_3-5_SHP_LAMB93_D064_ED2026-09-15\\HYDROGRAPHIE"
+chemin_MNT = "C:\\Users\\abarry007\\Downloads\\Ouvrages (1)\\Ouvrages\\donnees_fausses\\sorties_SG2\\ObstEcoul_FXX-shp\\mnt_ossau.tif"
+surface_eau_bassin_versant = BD_TOPO(chemin_BD_TOPO,chemin_MNT)
 
     
     
