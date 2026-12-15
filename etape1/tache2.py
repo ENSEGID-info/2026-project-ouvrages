@@ -46,81 +46,17 @@ import matplotlib.pyplot as plt
 import csv 
 
         
-inventaire_ouvrages=gpd.read_file("H:/TD_info/shapefiles/shapefiles")
+inventaire_ouvrages=gpd.read_file("H:/TD_info/Inventaire odile")
 print(inventaire_ouvrages.columns) 
 print(inventaire_ouvrages.head())
 inventaire_ouvrages.plot()
 plt.show()
-# def comparaison_source1(inventaire_ouvrages): #programme si odile précise d'où viennent les infos, sinon les cherche moi...
-#     bd_topo=0
-#     roe=0
-#     les_deux=0
-#     for ligne in inventaire_ouvrages:
-#         source=colonne[1]
-#         if "BD_TOPO" in source and "ROE" in source:
-#             les_deux+=1
-#         elif "BD TOPO" in source:
-#             bd_topo+=1
-#         elif "ROE" in source:
-#             roe+=1
-#     comparaison=pd.DataFrame({"source":["BD TOPO seulement", "ROE seulement","les deux"],"nb_ouvrages":[bd_topo, roe, les_deux]})
-#     return comparaison
 
 
 print(inventaire_ouvrages.columns.tolist())
 
 
-def figure_hauteur_de_chute(inventaire_ouvrages): #col ou ligne vont dépendre du sens du tableaude l'inventaire d'Odile. 
-    for colonne in inventaire_ouvrages:
-        usage=colonne[0]
-        hauteur_chute=colonne[1]
-        figure=plt.figure(usage,hauteur_chute)
-        plt.xlabel("Usage de l'ouvrage")
-        plt.ylabel("Hauteur de chaute (en m)")
-        plt.title("Hauteur de chaute (en m) en fonction de l'usage de l'ouvrage")
-    return figure
-
-
-import matplotlib.pyplot as plt
-
-def figure_hauteur_de_chute1(inventaire_ouvrages):
-    figure = plt.figure()
-    usages = []
-    hauteurs = []
-    for colonne in inventaire_ouvrages:
-        usage = colonne[0]
-        hauteur_chute = colonne[1]
-        usages.append(usage)
-        hauteurs.append(hauteur_chute)
-    plt.bar(usages, hauteurs)
-    plt.xlabel("Usage de l'ouvrage")
-    plt.ylabel("Hauteur de chute (en m)")
-    plt.title("Hauteur de chute en fonction de l'usage de l'ouvrage")
-    plt.show()
-    return figure
-
-
-
-def figure_hauteur_de_chute2(inventaire_ouvrages):
-    # figure = plt.figure()
-    # Récupération des données
-    usages = inventaire_ouvrages["usage"]
-    hauteurs = pd.to_numeric(inventaire_ouvrages["hauteur de"],errors="coerce") #convertit en valeur numérique 
-    # Suppression des valeurs manquantes
-    donnees_valides = hauteurs.notna() & (hauteurs >= 0)
-    usages = usages[donnees_valides]
-    hauteurs = hauteurs[donnees_valides]
-    # Création du graphique
-    plt.bar(usages, hauteurs)
-    plt.xlabel("Usage de l'ouvrage")
-    plt.ylabel("Hauteur de chute (en m)")
-    plt.title("Hauteur de chute en fonction de l'usage de l'ouvrage")
-    plt.show()
-    return figure
-
-
-
-def comparaison_source1(inventaire_ouvrages):
+def comparaison_source(inventaire_ouvrages):
     bd_topo = 0
     roe = 0
     les_deux = 0
@@ -137,9 +73,9 @@ def comparaison_source1(inventaire_ouvrages):
 
 
 
-def taux_donnes2(inventaire_ouvrages):
+def taux_donnes(inventaire_ouvrages):
     tableau = []
-    nom = ["source", "type", "état", "usage", "hauteur de"]
+    nom = ["source", "nature", "etat", "usage", "haut_chute"]
     total = len(inventaire_ouvrages)
     for colonne in nom:
         nb = 0
@@ -160,33 +96,24 @@ def taux_donnes2(inventaire_ouvrages):
     taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8") # Exporter
     return taux
 
-print(inventaire_ouvrages["hauteur de"])
+print(inventaire_ouvrages["haut_chute"])
 
 
-def figure_hauteur_de_chute3(inventaire_ouvrages):
-
-    # Récupération des usages et des hauteurs
-    usages = inventaire_ouvrages["usage"]
-
-    hauteurs = pd.to_numeric(
-        inventaire_ouvrages["hauteur de"].astype(str).str.replace(",", "."),
-        errors="coerce"
-    )
-
-    # Garder uniquement les hauteurs valides
-    donnees_valides = hauteurs.notna() & (hauteurs >= 0)
-
-    usages = usages[donnees_valides]
-    hauteurs = hauteurs[donnees_valides]
-
-    # Création du graphique
-    plt.figure(figsize=(10, 5))
+def figure_hauteur_de_chute4(inventaire_ouvrages):
+    figure = plt.figure()
+    usages = []
+    hauteurs = []
+    for index, ouvrage in inventaire_ouvrages.iterrows():
+        usage = str(ouvrage["usage"]).strip()
+        hauteur_chute = pd.to_numeric(
+            str(ouvrage["haut_chute"]).replace(",", "."),
+            errors="coerce")
+        if usage not in ["-9999", "", "inconnu", "nan"] and pd.notna(hauteur_chute) and hauteur_chute >= 0:
+            usages.append(usage)
+            hauteurs.append(hauteur_chute)
     plt.bar(usages, hauteurs)
-
     plt.xlabel("Usage de l'ouvrage")
     plt.ylabel("Hauteur de chute (en m)")
     plt.title("Hauteur de chute en fonction de l'usage de l'ouvrage")
-
-    plt.xticks(rotation=45)
-    plt.tight_layout()
     plt.show()
+    return figure
