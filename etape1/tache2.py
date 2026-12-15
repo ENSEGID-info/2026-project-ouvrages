@@ -102,10 +102,10 @@ def figure_hauteur_de_chute1(inventaire_ouvrages):
 
 
 def figure_hauteur_de_chute2(inventaire_ouvrages):
-    figure = plt.figure()
+    # figure = plt.figure()
     # Récupération des données
     usages = inventaire_ouvrages["usage"]
-    hauteurs = pd.to_numeric(inventaire_ouvrages["hauteur de"],errors="coerce")
+    hauteurs = pd.to_numeric(inventaire_ouvrages["hauteur de"],errors="coerce") #convertit en valeur numérique 
     # Suppression des valeurs manquantes
     donnees_valides = hauteurs.notna() & (hauteurs >= 0)
     usages = usages[donnees_valides]
@@ -120,65 +120,15 @@ def figure_hauteur_de_chute2(inventaire_ouvrages):
 
 
 
-def taux_donnes(inventaire_ouvrages):
-    tableau = []
-    nom = ["source", "type", "état", "usage", "hauteur de"]
-    total=len(inventaire_ouvrages)
-    for colonne in nom:
-        nb=0
-        for index,ouvrage in inventaire_ouvrages.iterrows(): #parcourir les lignes d'un dataframe
-            valeur = ouvrage[colonne]
-            if valeur != "" or valeur== "-9999" or valeur == "inconnu":
-                nb+=1
-            if total > 0:
-                pourcentage = ((total - nb) / total) * 100
-            else:
-                pourcentage = 0
-    tableau.append([colonne, total, nb, pourcentage])
-    taux = gpd.GeoDataFrame(taux,geometry=geometries,crs=inventaire_ouvrages.crs)
-    for i in range(len(taux)):
-        geometries.append(inventaire_ouvrages.geometry.iloc[0])
-    taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8")
-    return taux
-
-
-
-
-
-# def f:
-#     tableau = []
-#     nom = ["source", "type", "état", "usage", "hauteur de"]
-#     total = len(inventaire_ouvrages)
-#     for colonne in nom:
-#         nb = 0
-#         for index, ouvrage in inventaire_ouvrages.iterrows():
-#             valeur = ouvrage[colonne]
-#             if valeur == "" or valeur == "-9999" or valeur == "inconnu" or valeur is None:
-#                 nb += 1
-#         if total > 0:
-#             pourcentage = ((total - nb) / total) * 100
-#         else:
-#             pourcentage = 0
-#         tableau.append([colonne,total,nb,round(pourcentage, 2)])
-#     taux = pd.DataFrame(tableau,columns=["colonne","total","valeurs_manquantes","taux_de_donnees"])
-#     geometries = []
-#     for i in range(len(taux)):
-#         x = inventaire_ouvrages.iloc[i]["X"]
-#         y = inventaire_ouvrages.iloc[i]["Y"]
-#         taux = gpd.GeoDataFrame(taux,geometry=geometries,crs=inventaire_ouvrages.crs)
-#         taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8")
-#     return taux
-    
-
 def comparaison_source1(inventaire_ouvrages):
     bd_topo = 0
     roe = 0
     les_deux = 0
     for index, ligne in inventaire_ouvrages.iterrows():
         source = ligne["source"]
-        if "BD_TOPO" in source and "ROE" in source:
+        if "BD" in source and "ROE" in source:
             les_deux += 1
-        elif "BD_TOPO" in source or "BD TOPO" in source:
+        elif "BD" in source or "BD TOPO" in source:
             bd_topo += 1
         elif "ROE" in source:
             roe += 1
@@ -197,24 +147,46 @@ def taux_donnes2(inventaire_ouvrages):
             valeur = ouvrage[colonne]
             if pd.isna(valeur) or str(valeur).strip() in ["", "-9999", "inconnu"]:
                 nb += 1
-        # Calcul du pourcentage après la boucle des ouvrages
-        if total > 0:
+        if total > 0: # Calcul du pourcentage après la boucle des ouvrages
             pourcentage = ((total - nb) / total) * 100
         else:
-            pourcentage = 0
-        # Ajouter les résultats pour chaque colonne
+            pourcentage = 0 # Ajouter les résultats pour chaque colonne
         tableau.append([colonne, total, nb, pourcentage])
-    # Création du DataFrame
-    taux = pd.DataFrame(
-        tableau,
-        columns=["colonne", "total", "valeurs_manquantes", "taux_de_donnees"])
-    # Récupération des géométries
+    taux = pd.DataFrame(tableau,columns=["colonne", "total", "valeurs_manquantes", "taux_de_donnees"]) # Création du DataFrame
     geometries = []
-    for i in range(len(taux)):
+    for i in range(len(taux)): # Récupération des cooedonnées
         geometries.append(inventaire_ouvrages.geometry.iloc[0])
-    # Création du GeoDataFrame
-    taux = gpd.GeoDataFrame(taux,geometry=geometries,crs=inventaire_ouvrages.crs)
-    # Export
-    taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8")
+    taux = gpd.GeoDataFrame(taux,geometry=geometries,crs=inventaire_ouvrages.crs) # Création du GeoDataFrame
+    taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8") # Exporter
     return taux
 
+print(inventaire_ouvrages["hauteur de"])
+
+
+def figure_hauteur_de_chute3(inventaire_ouvrages):
+
+    # Récupération des usages et des hauteurs
+    usages = inventaire_ouvrages["usage"]
+
+    hauteurs = pd.to_numeric(
+        inventaire_ouvrages["hauteur de"].astype(str).str.replace(",", "."),
+        errors="coerce"
+    )
+
+    # Garder uniquement les hauteurs valides
+    donnees_valides = hauteurs.notna() & (hauteurs >= 0)
+
+    usages = usages[donnees_valides]
+    hauteurs = hauteurs[donnees_valides]
+
+    # Création du graphique
+    plt.figure(figsize=(10, 5))
+    plt.bar(usages, hauteurs)
+
+    plt.xlabel("Usage de l'ouvrage")
+    plt.ylabel("Hauteur de chute (en m)")
+    plt.title("Hauteur de chute en fonction de l'usage de l'ouvrage")
+
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.show()
