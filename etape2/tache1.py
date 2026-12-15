@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
 """
+Created on Thu Dec 10 15:15:00 2026
+
+@author: icasagrandep
+"""
+"""
 Tâche 1 - Hauteurs de chute des ouvrages (bassin d'Oloron, 64)
 
 Étapes du script :
@@ -9,48 +14,42 @@ Tâche 1 - Hauteurs de chute des ouvrages (bassin d'Oloron, 64)
     4. Enregistrer le tableau (csv) et la figure (png)
 """
 
-import os
 
 import numpy as np
 import pandas as pd
 import geopandas as gpd
 import rasterio
 import matplotlib.pyplot as plt
-from shapely.geometry import LineString, Point
-from shapely.ops import linemerge, substring
-
+from shapely.geometry import LineString
+from shapely.ops import linemerge
 
 # =============================================================================
 # CHEMINS ET PARAMÈTRES  (À COMPLÉTER)
 # =============================================================================
 
 # >>> À COMPLÉTER : shapefile de l'inventaire des ouvrages (sous-groupe 1)
-CHEMIN_INVENTAIRE = r"H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\inventaire_ouvrages.shp"
+CHEMIN_INVENTAIRE = r"H:\TD_info\donnees\donnees_fausses\sorties_SG1\ouvrages.shp"
 
 # >>> À COMPLÉTER : shapefile(s) des tronçons hydrographiques de la BD TOPO.
 # Un seul fichier : CHEMIN_BDTOPO = r"CHEMIN\VERS\TRONCON_HYDROGRAPHIQUE.shp"
 # Plusieurs fichiers : les ajouter dans la liste (ils seront rassemblés).
 CHEMIN_BDTOPO = [
-    r"H:\\TD_info\\donnees\\donnees_originales\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO\\1_DONNEES_LIVRAISON_2026-09-00210\BDT_3-5_SHP_LAMB93_D064_ED2026-09-15\\BATI\\CONSTRUCTION_SURFACIQUE.shp",
-    r"H:\\TD_info\\donnees\\donnees_originales\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\BDTOPO\\1_DONNEES_LIVRAISON_2026-09-00210\BDT_3-5_SHP_LAMB93_D064_ED2026-09-15\\BATI\\CONSTRUCTION_LINEAIRE.shp",
+    r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"
 ]
 
 # >>> À COMPLÉTER : contour du bassin versant d'Oloron
-CHEMIN_BASSIN = r"CHEMIN\VERS\bassin_oloron.shp"
+CHEMIN_BASSIN = r"H:\TD_info\donnees\donnees_originales\geologie_decoupee_ossau.shp"
 
-# >>> À COMPLÉTER : dossier de sortie (tableau + figure)
-DOSSIER_SORTIE = r"CHEMIN\VERS\dossier_sortie"
-
-# >>> OPTIONNEL : dossier des extraits LiDAR, à renseigner seulement si la
-# colonne "chemin_lidar" de l'inventaire contient des chemins relatifs
-# (juste le nom du fichier). Laisser "" si ce sont des chemins complets.
-DOSSIER_LIDAR = ""
+# >>> À COMPLÉTER : chemins complets des fichiers de sortie
+# (le dossier doit déjà exister)
+CHEMIN_TABLEAU = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute.csv"
+CHEMIN_FIGURE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs.png"
 
 # --- Paramètres de mesure (modifiables) ---
-DISTANCE_M = 30.0            # longueur lue de chaque côté de l'ouvrage (< 100 m)
+DISTANCE_M = 5.0            # longueur lue de chaque côté de l'ouvrage (< 100 m)
 PAS_M = 1.0                  # un point d'altitude tous les PAS_M mètres
 MARGE_M = 2.0                # zone ignorée juste autour de l'ouvrage (la marche elle-même)
-DISTANCE_MAX_OUVRAGE_M = 50  # un ouvrage trop loin d'un cours d'eau est ignoré
+DISTANCE_MAX_OUVRAGE_M = 10  # un ouvrage trop loin d'un cours d'eau est ignoré
 LONGUEUR_MIN_COURS_EAU_M = 5000  # en dessous, le cours d'eau n'est pas "principal"
 
 # Classes de hauteur de chute : (borne basse, borne haute, libellé)
@@ -69,6 +68,8 @@ CLASSES_HAUTEUR = [
 # 1. LECTURE DES DONNÉES
 # =============================================================================
 
+
+
 def lire_inventaire(chemin_inventaire: str) -> gpd.GeoDataFrame:
     """Lit l'inventaire des ouvrages produit par le sous-groupe 1.
 
@@ -80,8 +81,8 @@ def lire_inventaire(chemin_inventaire: str) -> gpd.GeoDataFrame:
     Returns
     -------
     inventaire : gpd.GeoDataFrame
-        Un point par ouvrage, colonnes id_ouvrage, type, etat, usage,
-        hauteur_roe_m, classe_hauteur_roe, chemin_lidar.
+        Un point par ouvrage, colonnes id, type, etat, usage,
+        haut_chute_ROE, chemin_lidar.
     """
     print("\n--- Lecture de l'inventaire ---")
 
@@ -90,12 +91,15 @@ def lire_inventaire(chemin_inventaire: str) -> gpd.GeoDataFrame:
     print(f"Nombre d'ouvrages lus : {len(inventaire)}")
     print(f"Colonnes : {list(inventaire.columns)}")
 
+     # Étape 1bis : un shapefile coupe les noms de colonnes à 10 caractères,
+    # on remet les noms complets utilisés dans le reste du script
+    inventaire = inventaire.rename(columns={"haut_chute": "haut_chute_ROE",
+                                        "chemin_lid": "chemin_lidar"})
     # Étape 2 : vérification des colonnes dont on a besoin
-    colonnes_attendues = ["id_ouvrage", "hauteur_roe_m",
-                          "classe_hauteur_roe", "chemin_lidar"]
+    colonnes_attendues = ["id","haut_chute_ROE","chemin_lidar"]
     for colonne in colonnes_attendues:
         if colonne not in inventaire.columns:
-            print(f"ATTENTION : colonne '{colonne}' absente de l'inventaire !")
+            print(f"ATTENTION : colonne '{colonne}'  absente de l'inventaire !")
 
     # Étape 3 : passage en Lambert 93
     inventaire = inventaire.to_crs("EPSG:2154")
@@ -126,53 +130,29 @@ def lire_cours_eau_principaux(chemin_bdtopo: str,
     print("\n--- Lecture des cours d'eau BD TOPO ---")
 
     # Étape 1 : lecture de tous les fichiers BD TOPO (un chemin ou une liste)
-    if isinstance(chemin_bdtopo, str):
-        chemins = [chemin_bdtopo]
-    else:
-        chemins = list(chemin_bdtopo)
+    chemins = chemin_bdtopo
 
     liste_troncons = []
     for chemin in chemins:
         fichier = gpd.read_file(chemin).to_crs("EPSG:2154")
-        print(f"{os.path.basename(chemin)} : {len(fichier)} tronçons")
+        print(f"{chemin} : {len(fichier)} tronçons")
         liste_troncons.append(fichier)
 
     # Rassemblement des fichiers en un seul tableau
-    troncons = pd.concat(liste_troncons, ignore_index=True)
-    troncons = gpd.GeoDataFrame(troncons, geometry="geometry", crs="EPSG:2154")
+    troncons = liste_troncons[0].copy()
+    print(liste_troncons)
 
-    # Si les fichiers se chevauchent, on retire les tronçons en double
-    if "ID" in troncons.columns:
-        avant = len(troncons)
-        troncons = troncons.drop_duplicates(subset="ID")
-        print(f"Doublons retirés : {avant - len(troncons)}")
-    print(f"Tronçons au total : {len(troncons)}")
 
     # Étape 2 : lecture du bassin, un seul polygone
-    bassin = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")
+    bassin = gpd.read_file(chemin_bassin).to_crs("EPSG:2154") # je pense que on peut enlever le lambert 
     bassin_union = bassin.geometry.union_all()
 
-    # Étape 3 : recherche de la colonne du nom du cours d'eau
-    colonne_nom = None
-    # 3a : noms habituels de la BD TOPO
-    for colonne in troncons.columns:
-        if colonne.lower() in ["cpx_toponyme_de_cours_d_eau", "toponyme", "nom"]:
-            colonne_nom = colonne
-            break
-    # 3b : sinon, une colonne dont le nom contient "topo" (noms tronqués du .shp)
-    if colonne_nom is None:
-        for colonne in troncons.columns:
-            if "topo" in colonne.lower():
-                colonne_nom = colonne
-                break
-    if colonne_nom is None:
-        raise ValueError("Colonne de nom introuvable. Colonnes disponibles : "
-                         f"{list(troncons.columns)}")
-    print(f"Colonne du nom du cours d'eau : {colonne_nom}")
+    
+    colonne_nom = "NOM_C_EAU" # colonne du nom du cours d'eau
 
     # On garde les tronçons nommés
     troncons = troncons[troncons[colonne_nom].notna()]
-    troncons = troncons[troncons[colonne_nom].astype(str).str.strip() != ""]
+    troncons = troncons[troncons[colonne_nom].astype(str).str.strip() != ""] # c'est deux lignes supprime tous les cours d'eau qui n'ont pas de nom car ils ne sont pas principaux
     print(f"Tronçons nommés : {len(troncons)}")
 
     # Étape 4 : on garde ceux qui touchent le bassin
@@ -183,182 +163,44 @@ def lire_cours_eau_principaux(chemin_bdtopo: str,
     troncons["geometry"] = troncons.geometry.intersection(bassin_union)
     troncons = troncons[~troncons.geometry.is_empty].copy()
 
-    # Étape 6 : on ne garde que les lignes simples (le découpage peut créer des points)
-    troncons = troncons.explode(index_parts=False)
-    troncons = troncons[troncons.geom_type == "LineString"]
+    
+    troncons = troncons.explode(index_parts=False) # transforme en lignes simples (linestring)
     print(f"Tronçons après découpage : {len(troncons)}")
 
     # Étape 7 : fusion des tronçons de même nom
     resultats = []
     for nom, groupe in troncons.groupby(colonne_nom):
-        lignes = list(groupe.geometry)
-
-        # directed=True garde le sens de numérisation (amont -> aval dans la BD TOPO)
-        try:
-            fusion = linemerge(lignes, directed=True)
-        except TypeError:
-            # ancienne version de shapely : pas d'option "directed"
-            fusion = linemerge(lignes)
+        lignes = list(groupe.geometry)   # tronçons du même nom
+        fusion = linemerge(lignes)
 
         # Si le cours d'eau reste en plusieurs morceaux, on garde le plus long
         if fusion.geom_type == "MultiLineString":
-            fusion = max(fusion.geoms, key=lambda g: g.length)
+            fusion = max(fusion.geoms, key=lambda ligne: ligne.length)
 
-        resultats.append({"nom_cours_eau": nom,
-                          "longueur_m": fusion.length,
-                          "geometry": fusion})
+        resultats.append({"nom_cours_eau": nom,"longueur_m": fusion.length,"geometry": fusion})
 
     cours_eau = gpd.GeoDataFrame(resultats, geometry="geometry", crs="EPSG:2154")
     print(f"Cours d'eau nommés : {len(cours_eau)}")
 
-    # Étape 8 : on garde les cours d'eau "principaux" (assez longs)
+    # Étape 8 : on garde les cours d'eau "principaux"
     cours_eau = cours_eau[cours_eau["longueur_m"] >= LONGUEUR_MIN_COURS_EAU_M]
-    cours_eau = cours_eau.sort_values("longueur_m", ascending=False)
-    cours_eau = cours_eau.reset_index(drop=True)
+    cours_eau = cours_eau.reset_index(drop=True) #renumerote correctement les index 
     print(f"Cours d'eau principaux (>= {LONGUEUR_MIN_COURS_EAU_M} m) : {len(cours_eau)}")
-    print(cours_eau[["nom_cours_eau", "longueur_m"]].head(10))
+    print(cours_eau[["nom_cours_eau", "longueur_m"]].head(len(cours_eau)))
 
     return cours_eau
 
 
 # =============================================================================
-# 2. HAUTEUR DE CHUTE DE CHAQUE OUVRAGE (MNT LiDAR HD)
+# 2. HAUTEUR DE CHUTE DE CHAQUE OUVRAGE (EXTRAIT MNT LiDAR HD)
 # =============================================================================
 
-def echantillonner_altitudes(chemin_mnt: str, ligne: LineString,
-                             pas_m: float) -> pd.DataFrame:
-    """Lit les altitudes d'un MNT tous les pas_m mètres le long d'une ligne.
-
-    Parameters
-    ----------
-    chemin_mnt : str
-        Chemin du MNT (GeoTIFF ou .asc, Lambert 93, altitudes en m).
-    ligne : LineString
-        Ligne le long de laquelle lire le MNT (Lambert 93).
-    pas_m : float
-        Distance entre deux points de lecture (m).
-
-    Returns
-    -------
-    points : pd.DataFrame
-        Colonnes distance_m (depuis le début de la ligne), x, y (Lambert 93)
-        et z_m (altitude, NaN hors du MNT).
-    """
-    # Étape 1 : distances des points de lecture (0, pas, 2*pas, ... jusqu'au bout)
-    longueur = ligne.length
-    distances = list(np.arange(0, longueur, pas_m))
-    if len(distances) == 0 or distances[-1] < longueur:
-        distances.append(longueur)
-
-    # Étape 2 : coordonnées de chaque point sur la ligne
-    xs = []
-    ys = []
-    for d in distances:
-        point = ligne.interpolate(d)
-        xs.append(point.x)
-        ys.append(point.y)
-
-    # Étape 3 : lecture des altitudes dans le MNT
-    altitudes = []
-    with rasterio.open(chemin_mnt) as mnt:
-        bornes = mnt.bounds
-        valeur_vide = mnt.nodata
-
-        for x, y in zip(xs, ys):
-            # Point hors du MNT -> NaN
-            hors_mnt = (x < bornes.left or x > bornes.right or
-                        y < bornes.bottom or y > bornes.top)
-            if hors_mnt:
-                altitudes.append(np.nan)
-                continue
-
-            z = list(mnt.sample([(x, y)]))[0][0]
-
-            # Valeur "vide" du MNT -> NaN
-            if valeur_vide is not None and z == valeur_vide:
-                z = np.nan
-            elif z < -500:
-                z = np.nan
-            altitudes.append(float(z))
-
-    # Étape 4 : tableau final
-    points = pd.DataFrame({"distance_m": distances,
-                           "x": xs,
-                           "y": ys,
-                           "z_m": altitudes})
-    return points
 
 
-def mesurer_hauteur_chute(chemin_lidar: str, ouvrage: Point,
-                          cours_eau: LineString,
-                          distance_m: float) -> float:
-    """Mesure la hauteur de chute d'un ouvrage sur son extrait LiDAR HD.
-
-    Parameters
-    ----------
-    chemin_lidar : str
-        Chemin de l'extrait LiDAR HD de l'ouvrage (GeoTIFF, Lambert 93, m).
-    ouvrage : Point
-        Position de l'ouvrage (Lambert 93).
-    cours_eau : LineString
-        Tracé du cours d'eau qui passe par l'ouvrage (Lambert 93).
-    distance_m : float
-        Longueur lue de chaque côté de l'ouvrage (m), inférieure à 100 m.
-
-    Returns
-    -------
-    hauteur_chute_m : float
-        Altitude amont moins altitude aval (m), NaN si non mesurable.
-    """
-    # Étape 1 : position de l'ouvrage le long du cours d'eau
-    # (distance depuis le début de la ligne, donc depuis l'amont)
-    position = cours_eau.project(ouvrage)
-    longueur = cours_eau.length
-
-    # Étape 2 : début et fin de la zone lue (sans sortir de la ligne)
-    debut_amont = max(0.0, position - distance_m)
-    fin_aval = min(longueur, position + distance_m)
-
-    # Étape 3 : découpage de la ligne en deux morceaux
-    ligne_amont = substring(cours_eau, debut_amont, position)
-    ligne_aval = substring(cours_eau, position, fin_aval)
-
-    if ligne_amont.length == 0 or ligne_aval.length == 0:
-        print("   Ouvrage en bout de ligne : mesure impossible")
-        return np.nan
-
-    # Étape 4 : lecture des altitudes de chaque côté
-    altitudes_amont = echantillonner_altitudes(chemin_lidar, ligne_amont, PAS_M)
-    altitudes_aval = echantillonner_altitudes(chemin_lidar, ligne_aval, PAS_M)
-
-    # Étape 5 : on retire la zone juste autour de l'ouvrage (la marche elle-même)
-    # amont : le morceau finit à l'ouvrage, on retire les derniers MARGE_M mètres
-    limite_amont = ligne_amont.length - MARGE_M
-    z_amont = altitudes_amont[altitudes_amont["distance_m"] <= limite_amont]["z_m"]
-    # aval : le morceau commence à l'ouvrage, on retire les premiers MARGE_M mètres
-    z_aval = altitudes_aval[altitudes_aval["distance_m"] >= MARGE_M]["z_m"]
-
-    # Étape 6 : on enlève les NaN
-    z_amont = z_amont.dropna()
-    z_aval = z_aval.dropna()
-    if len(z_amont) < 3 or len(z_aval) < 3:
-        print("   Pas assez de points valides dans le MNT")
-        return np.nan
-
-    # Étape 7 : altitude amont et aval (médiane = peu sensible aux valeurs aberrantes)
-    altitude_amont = float(np.median(z_amont))
-    altitude_aval = float(np.median(z_aval))
-    print(f"   altitude amont = {altitude_amont:.2f} m, "
-          f"aval = {altitude_aval:.2f} m")
-
-    # Étape 8 : hauteur de chute
-    return altitude_amont - altitude_aval
-
-
-def mesurer_toutes_hauteurs(inventaire: gpd.GeoDataFrame,
-                            cours_eau: gpd.GeoDataFrame,
-                            distance_m: float) -> pd.DataFrame:
-    """Mesure la hauteur de chute LiDAR de tous les ouvrages de l'inventaire.
+def filtrer_ouvrages_sur_cours_eau(inventaire: gpd.GeoDataFrame,
+                                   cours_eau: gpd.GeoDataFrame,
+                                   distance_max_m: float) -> gpd.GeoDataFrame:
+    """Garde uniquement les ouvrages situés sur un cours d'eau principal.
 
     Parameters
     ----------
@@ -366,65 +208,103 @@ def mesurer_toutes_hauteurs(inventaire: gpd.GeoDataFrame,
         Sortie de lire_inventaire.
     cours_eau : gpd.GeoDataFrame
         Sortie de lire_cours_eau_principaux.
+    distance_max_m : float
+        Distance maximale entre l'ouvrage et le cours d'eau pour le garder (m).
+
+    Returns
+    -------
+    inventaire_filtre : gpd.GeoDataFrame
+        Les ouvrages de l'inventaire à moins de distance_max_m d'un cours
+        d'eau principal, avec une colonne en plus : nom_cours_eau (le
+        cours d'eau le plus proche).
+    """
+    print("\n--- Ouvrages situés sur les cours d'eau principaux ---")
+    
+
+    # Étape 1 : cours d'eau le plus proche de chaque ouvrage, et distance
+    noms = []
+    distances_eau = []
+    for _, ouvrage in inventaire.iterrows():
+        distances = cours_eau.geometry.distance(ouvrage.geometry)
+        indice = distances.idxmin()
+        noms.append(cours_eau.loc[indice, "nom_cours_eau"])
+        distances_eau.append(distances.loc[indice])
+
+    inventaire_filtre = inventaire.copy()
+    inventaire_filtre["nom_cours_eau"] = noms
+
+    # Étape 2 : on garde les ouvrages assez proches d'un cours d'eau
+    sur_cours_eau = np.array(distances_eau) <= distance_max_m
+    inventaire_filtre = inventaire_filtre[sur_cours_eau].reset_index(drop=True)
+
+    # Étape 3 : bilan par cours d'eau
+    print(f"Ouvrages gardés : {len(inventaire_filtre)} sur {len(inventaire)}") # supprimer plus tard
+    print(inventaire_filtre["nom_cours_eau"].value_counts().to_string())
+    return inventaire_filtre
+
+    
+
+def mesurer_toutes_hauteurs(inventaire_filtre: gpd.GeoDataFrame, cours_eau: gpd.GeoDataFrame, distance_m: float) -> pd.DataFrame:
+    """Mesure la hauteur de chute LiDAR de tous les ouvrages de l'inventaire.
+
+    Parameters
+    ----------
+    inventaire : gpd.GeoDataFrame
+        Sortie de filtes_ouvrages_sur_cours_eau
+    cours_eau : gpd.GeoDataFrame
+        Sortie de lire_cours_eau_principaux.
     distance_m : float
-        Longueur lue de chaque côté de l'ouvrage (m).
+        Longueur lue de chaque côté de l'ouvrage (m), inférieure à 100 m.
 
     Returns
     -------
     hauteurs : pd.DataFrame
-        Colonnes id_ouvrage et hauteur_lidar_m.
+        Colonnes id et haut_lidar.
     """
     print("\n--- Mesure des hauteurs de chute sur le LiDAR ---")
 
     lignes_resultat = []
-    nombre_total = len(inventaire)
+    nombre_total = len(inventaire_filtre)
 
-    for numero, (_, ouvrage) in enumerate(inventaire.iterrows(), start=1):
-        id_ouvrage = ouvrage["id_ouvrage"]
-        print(f"[{numero}/{nombre_total}] Ouvrage {id_ouvrage}")
+    for _, ouvrage in inventaire_filtre.iterrows():
+        id_ouvrage = ouvrage["id"]
+        nom_cours_eau = ouvrage["nom_cours_eau"]
+        print(f"Ouvrage {id_ouvrage} ({nom_cours_eau})")
         hauteur = np.nan
 
-        # Étape 1 : cours d'eau le plus proche de l'ouvrage
-        distances = cours_eau.geometry.distance(ouvrage.geometry)
-        indice = distances.idxmin()
-        distance_au_cours_eau = distances.loc[indice]
-        nom_cours_eau = cours_eau.loc[indice, "nom_cours_eau"]
-
-        if distance_au_cours_eau > DISTANCE_MAX_OUVRAGE_M:
-            print(f"   Trop loin d'un cours d'eau principal "
-                  f"({distance_au_cours_eau:.0f} m) : ignoré")
-            lignes_resultat.append({"id_ouvrage": id_ouvrage,
-                                    "hauteur_lidar_m": np.nan})
-            continue
-        print(f"   Cours d'eau : {nom_cours_eau} ({distance_au_cours_eau:.0f} m)")
-
-        # Étape 2 : chemin de l'extrait LiDAR
-        chemin_lidar = ouvrage["chemin_lidar"]
-        if DOSSIER_LIDAR != "":
-            chemin_lidar = os.path.join(DOSSIER_LIDAR, str(chemin_lidar))
-
-        if not os.path.exists(str(chemin_lidar)):
-            print(f"   Fichier LiDAR introuvable : {chemin_lidar}")
-            lignes_resultat.append({"id_ouvrage": id_ouvrage,
-                                    "hauteur_lidar_m": np.nan})
-            continue
+        # Étape 1 : chemin de l'extrait LiDAR et tracé du cours d'eau
+        chemin_lidar = str(ouvrage["chemin_lidar"])
+        ligne_cours_eau = cours_eau.loc[cours_eau["nom_cours_eau"] == nom_cours_eau, "geometry"].iloc[0]
 
         # Étape 3 : mesure (try/except pour qu'une erreur n'arrête pas tout)
         try:
-            hauteur = mesurer_hauteur_chute(chemin_lidar,
-                                            ouvrage.geometry,
-                                            cours_eau.loc[indice, "geometry"],
-                                            distance_m)
+            # 3a : position de l'ouvrage le long du cours d'eau (distance depuis l'amont)
+            position = ligne_cours_eau.project(ouvrage.geometry)
+            longueur = ligne_cours_eau.length
+            
+             # 3b : un seul point en amont et un seul en aval de l'ouvrage
+            # (distance_m = écart entre l'ouvrage et chaque point, par ex. 5 m)
+            if position - distance_m < 0 or position + distance_m > longueur:
+                raise ValueError("Ouvrage trop près du bout de la ligne")
+            point_amont = ligne_cours_eau.interpolate(position - distance_m)
+            point_aval = ligne_cours_eau.interpolate(position + distance_m)
+
+            # 3c : lecture de l'altitude des deux points dans le MNT
+            with rasterio.open(chemin_lidar) as mnt:
+                altitudes = []
+                for point in [point_amont, point_aval]:
+                    z = float(list(mnt.sample([(point.x, point.y)]))[0][0])
+                    altitudes.append(z)
+
+            # 3d : hauteur de chute
+            hauteur = altitudes[0] - altitudes[1] #  altitude_amont - altitude_aval
             print(f"   Hauteur de chute LiDAR = {hauteur:.2f} m")
         except Exception as erreur:
             print(f"   ERREUR : {erreur}")
 
-        lignes_resultat.append({"id_ouvrage": id_ouvrage,
-                                "hauteur_lidar_m": hauteur})
+        lignes_resultat.append({"id": id_ouvrage,"haut_lidar": hauteur})
 
-    hauteurs = pd.DataFrame(lignes_resultat)
-    nb_mesures = hauteurs["hauteur_lidar_m"].notna().sum()
-    print(f"\nHauteurs mesurées : {nb_mesures} sur {nombre_total}")
+    hauteurs = pd.DataFrame(lignes_resultat, columns=["id", "haut_lidar"])
     return hauteurs
 
 
@@ -432,73 +312,15 @@ def mesurer_toutes_hauteurs(inventaire: gpd.GeoDataFrame,
 # 3. COMPARAISON AVEC LE ROE
 # =============================================================================
 
-def comparer_hauteurs(inventaire: gpd.GeoDataFrame,
-                      hauteurs: pd.DataFrame) -> gpd.GeoDataFrame:
-    """Compare la hauteur mesurée sur le LiDAR à celle du ROE.
+def tracer_comparaison_hauteurs(inventaire: gpd.GeoDataFrame,hauteurs: pd.DataFrame,chemin_figure: str) -> None:
+    """Trace la hauteur ROE en fonction de la hauteur LiDAR (avec y = x).
 
     Parameters
     ----------
     inventaire : gpd.GeoDataFrame
-        Sortie de lire_inventaire (contient hauteur_roe_m et classe).
+        Sortie de lire_inventaire (contient id et haut_chute_ROE).
     hauteurs : pd.DataFrame
-        Sortie de mesurer_toutes_hauteurs.
-
-    Returns
-    -------
-    comparaison : gpd.GeoDataFrame
-        Un point par ouvrage, colonnes id_ouvrage, hauteur_roe_m,
-        classe_hauteur_roe, hauteur_lidar_m, ecart_m (LiDAR - ROE),
-        classe_coherente (bool), hauteur_retenue_m (ROE ou, à défaut, LiDAR).
-    """
-    print("\n--- Comparaison LiDAR / ROE ---")
-
-    # Étape 1 : on garde les colonnes utiles de l'inventaire
-    colonnes = ["id_ouvrage", "hauteur_roe_m", "classe_hauteur_roe", "geometry"]
-    comparaison = inventaire[colonnes].copy()
-
-    # Étape 2 : on ajoute la hauteur LiDAR (jointure sur id_ouvrage)
-    comparaison = comparaison.merge(hauteurs, on="id_ouvrage", how="left")
-
-    # Étape 3 : écart LiDAR - ROE
-    comparaison["ecart_m"] = (comparaison["hauteur_lidar_m"]
-                              - comparaison["hauteur_roe_m"])
-
-    # Étape 4 : classe de hauteur calculée avec le LiDAR
-    bornes = [classe[0] for classe in CLASSES_HAUTEUR] + [CLASSES_HAUTEUR[-1][1]]
-    libelles = [classe[2] for classe in CLASSES_HAUTEUR]
-    classe_lidar = pd.cut(comparaison["hauteur_lidar_m"], bins=bornes,
-                          labels=libelles, right=False).astype(object)
-
-    # Étape 5 : la classe LiDAR est-elle la même que celle du ROE ?
-    comparaison["classe_coherente"] = (classe_lidar
-                                       == comparaison["classe_hauteur_roe"])
-
-    # Étape 6 : hauteur retenue = ROE si elle existe, sinon LiDAR
-    comparaison["hauteur_retenue_m"] = comparaison["hauteur_roe_m"].fillna(
-        comparaison["hauteur_lidar_m"])
-
-    # Étape 7 : quelques chiffres pour contrôler
-    nb_roe = comparaison["hauteur_roe_m"].notna().sum()
-    nb_lidar = comparaison["hauteur_lidar_m"].notna().sum()
-    nb_les_deux = (comparaison["hauteur_roe_m"].notna()
-                   & comparaison["hauteur_lidar_m"].notna()).sum()
-    print(f"Ouvrages avec hauteur ROE   : {nb_roe}")
-    print(f"Ouvrages avec hauteur LiDAR : {nb_lidar}")
-    print(f"Ouvrages avec les deux      : {nb_les_deux}")
-    print(f"Écart moyen LiDAR - ROE     : {comparaison['ecart_m'].mean():.2f} m")
-    print(f"Écart absolu moyen          : {comparaison['ecart_m'].abs().mean():.2f} m")
-
-    return gpd.GeoDataFrame(comparaison, geometry="geometry", crs="EPSG:2154")
-
-
-def tracer_comparaison_hauteurs(comparaison: gpd.GeoDataFrame,
-                                chemin_figure: str) -> None:
-    """Trace la hauteur LiDAR en fonction de la hauteur ROE (avec y = x).
-
-    Parameters
-    ----------
-    comparaison : gpd.GeoDataFrame
-        Sortie de comparer_hauteurs.
+        Sortie de mesurer_toutes_hauteurs (id et haut_lidar).
     chemin_figure : str
         Chemin du fichier image à enregistrer (.png).
 
@@ -506,41 +328,55 @@ def tracer_comparaison_hauteurs(comparaison: gpd.GeoDataFrame,
     -------
     None
     """
-    print("\n--- Figure de comparaison ---")
+    print("\n--- Figure de comparaison ROE / LiDAR ---")
 
-    # Étape 1 : on garde les ouvrages qui ont les deux hauteurs
-    donnees = comparaison.dropna(subset=["hauteur_roe_m", "hauteur_lidar_m"])
-    print(f"Points tracés : {len(donnees)}")
-    if len(donnees) == 0:
+    # Étape 2 : jointure des deux hauteurs sur id_ouvrage
+    donnees = inventaire[["id", "haut_chute_ROE"]].merge(hauteurs[["id", "haut_lidar"]], on="id", how="left")
+    print(f"Ouvrages dans l'inventaire : {len(inventaire)}")
+    print(f"Lignes après jointure      : {len(donnees)}")
+
+    # Étape 3 : comptage des hauteurs disponibles
+    nombre_total = len(donnees)
+    nb_roe = donnees["haut_chute_ROE"].notna().sum()
+    nb_lidar = donnees["haut_lidar"].notna().sum()
+    donnees = donnees.dropna(subset=["haut_chute_ROE", "haut_lidar"]) # supprimer les lignes ou il n'y a pas les deux hauteurs
+    nb_les_deux = len(donnees)
+
+    print(f"Ouvrages avec hauteur ROE   : {nb_roe} sur {nombre_total} " f"({100 * nb_roe / nombre_total:.1f} %)")
+    print(f"Ouvrages avec hauteur LiDAR : {nb_lidar} sur {nombre_total} " f"({100 * nb_lidar / nombre_total:.1f} %)")
+    print(f"Ouvrages avec les deux : {nb_les_deux} sur " f"{nombre_total} ({100 * nb_les_deux / nombre_total:.1f} %)")
+
+    if nb_les_deux == 0:
         print("Aucun point à tracer.")
         return
 
-    # Étape 2 : nuage de points
+    # Étape 5 : nuage de points (LiDAR en x, ROE en y)
     fig, ax = plt.subplots(figsize=(7, 7))
-    ax.scatter(donnees["hauteur_roe_m"], donnees["hauteur_lidar_m"],
-               color="tab:blue", edgecolor="black", alpha=0.8,
-               label="Ouvrages")
+    ax.scatter(donnees["haut_lidar"], donnees["haut_chute_ROE"], color="tab:blue", edgecolor="black", alpha=0.8, label=f"Ouvrages (n = {nb_les_deux})")
 
-    # Étape 3 : droite y = x (accord parfait entre ROE et LiDAR)
-    maximum = max(donnees["hauteur_roe_m"].max(),
-                  donnees["hauteur_lidar_m"].max()) * 1.05
-    minimum = min(0, donnees["hauteur_lidar_m"].min())
+    # Étape 6 : droite y = x (accord parfait entre LiDAR et ROE)
+    maximum = max(donnees["haut_chute_ROE"].max(),
+                  donnees["haut_lidar"].max()) * 1.05
+    minimum = min(0, donnees["haut_lidar"].min(),
+                  donnees["haut_chute_ROE"].min())
     ax.plot([minimum, maximum], [minimum, maximum],
             color="red", linestyle="--", label="y = x")
 
-    # Étape 4 : titres et légende
-    ax.set_xlabel("Hauteur de chute ROE (m)")
-    ax.set_ylabel("Hauteur de chute LiDAR (m)")
-    ax.set_title("Hauteur de chute : LiDAR HD vs ROE (bassin d'Oloron)")
+    # Étape 7 : titres et légende
+    ax.set_xlabel("Hauteur de chute LiDAR (m)")
+    ax.set_ylabel("Hauteur de chute ROE (m)")
+    ax.set_title("Hauteur de chute : ROE en fonction du LiDAR HD "
+                 f"({100 * nb_les_deux / nombre_total:.0f} % des ouvrages)")
     ax.set_xlim(minimum, maximum)
     ax.set_ylim(minimum, maximum)
     ax.grid(True, alpha=0.3)
     ax.legend()
 
-    # Étape 5 : enregistrement
+    # Étape 8 : enregistrement
     fig.savefig(chemin_figure, dpi=200, bbox_inches="tight")
+    plt.show()
     plt.close(fig)
-    print(f"Figure enregistrée : {chemin_figure}")
+    print(f"\nFigure enregistrée : {chemin_figure}")
 
 
 # =============================================================================
@@ -549,28 +385,24 @@ def tracer_comparaison_hauteurs(comparaison: gpd.GeoDataFrame,
 
 if __name__ == "__main__":
 
-    # Dossier de sortie
-    os.makedirs(DOSSIER_SORTIE, exist_ok=True)
-
     # 1. Lecture
     inventaire = lire_inventaire(CHEMIN_INVENTAIRE)
     cours_eau = lire_cours_eau_principaux(CHEMIN_BDTOPO, CHEMIN_BASSIN)
 
     # 2. Mesure des hauteurs sur le LiDAR
-    hauteurs = mesurer_toutes_hauteurs(inventaire, cours_eau, DISTANCE_M)
+    inventaire_filtre = filtrer_ouvrages_sur_cours_eau(inventaire, cours_eau, DISTANCE_MAX_OUVRAGE_M)
+    hauteurs = mesurer_toutes_hauteurs(inventaire_filtre, cours_eau, DISTANCE_M)
 
-    # 3. Comparaison avec le ROE
-    comparaison = comparer_hauteurs(inventaire, hauteurs)
 
     # 4. Tableau final
-    chemin_tableau = os.path.join(DOSSIER_SORTIE, "hauteurs_chute.csv")
-    comparaison.drop(columns="geometry").to_csv(chemin_tableau, index=False,
-                                                sep=";", decimal=",",
-                                                encoding="utf-8-sig")
+    chemin_tableau = CHEMIN_TABLEAU
+    hauteurs.to_csv(chemin_tableau, index=False, sep=";", decimal=",", encoding="utf-8-sig")
     print(f"\nTableau enregistré : {chemin_tableau}")
 
     # 5. Figure
-    chemin_figure = os.path.join(DOSSIER_SORTIE, "comparaison_hauteurs.png")
-    tracer_comparaison_hauteurs(comparaison, chemin_figure)
+    chemin_figure = CHEMIN_FIGURE
+    tracer_comparaison_hauteurs(inventaire, hauteurs, chemin_figure)
 
     print("\nTerminé.")
+    
+    
