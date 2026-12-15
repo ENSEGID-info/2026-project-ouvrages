@@ -23,25 +23,10 @@ import matplotlib.pyplot as plt
 from shapely.geometry import LineString
 from shapely.ops import linemerge
 
-# =============================================================================
-# CHEMINS ET PARAMÈTRES  (À COMPLÉTER)
-# =============================================================================
 
-# >>> À COMPLÉTER : shapefile de l'inventaire des ouvrages (sous-groupe 1)
 CHEMIN_INVENTAIRE = r"H:\TD_info\donnees\donnees_fausses\sorties_SG1\ouvrages.shp"
-
-# >>> À COMPLÉTER : shapefile(s) des tronçons hydrographiques de la BD TOPO.
-# Un seul fichier : CHEMIN_BDTOPO = r"CHEMIN\VERS\TRONCON_HYDROGRAPHIQUE.shp"
-# Plusieurs fichiers : les ajouter dans la liste (ils seront rassemblés).
-CHEMIN_BDTOPO = [
-    r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"
-]
-
-# >>> À COMPLÉTER : contour du bassin versant d'Oloron
+CHEMIN_BDTOPO = [r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"]
 CHEMIN_BASSIN = r"H:\TD_info\donnees\donnees_originales\geologie_decoupee_ossau.shp"
-
-# >>> À COMPLÉTER : chemins complets des fichiers de sortie
-# (le dossier doit déjà exister)
 CHEMIN_TABLEAU = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute.csv"
 CHEMIN_FIGURE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs.png"
 
@@ -51,22 +36,6 @@ PAS_M = 1.0                  # un point d'altitude tous les PAS_M mètres
 MARGE_M = 2.0                # zone ignorée juste autour de l'ouvrage (la marche elle-même)
 DISTANCE_MAX_OUVRAGE_M = 10  # un ouvrage trop loin d'un cours d'eau est ignoré
 LONGUEUR_MIN_COURS_EAU_M = 5000  # en dessous, le cours d'eau n'est pas "principal"
-
-# Classes de hauteur de chute : (borne basse, borne haute, libellé)
-# >>> À VÉRIFIER : les libellés doivent être EXACTEMENT ceux de la colonne
-# "classe_hauteur_roe" de l'inventaire (sinon classe_coherente sera toujours False).
-CLASSES_HAUTEUR = [
-    (0.0, 0.5, "0-0.5"),
-    (0.5, 1.0, "0.5-1"),
-    (1.0, 2.0, "1-2"),
-    (2.0, 5.0, "2-5"),
-    (5.0, 1000.0, ">5"),
-]
-
-
-# =============================================================================
-# 1. LECTURE DES DONNÉES
-# =============================================================================
 
 
 
@@ -191,12 +160,6 @@ def lire_cours_eau_principaux(chemin_bdtopo: str,
     return cours_eau
 
 
-# =============================================================================
-# 2. HAUTEUR DE CHUTE DE CHAQUE OUVRAGE (EXTRAIT MNT LiDAR HD)
-# =============================================================================
-
-
-
 def filtrer_ouvrages_sur_cours_eau(inventaire: gpd.GeoDataFrame,
                                    cours_eau: gpd.GeoDataFrame,
                                    distance_max_m: float) -> gpd.GeoDataFrame:
@@ -308,10 +271,6 @@ def mesurer_toutes_hauteurs(inventaire_filtre: gpd.GeoDataFrame, cours_eau: gpd.
     return hauteurs
 
 
-# =============================================================================
-# 3. COMPARAISON AVEC LE ROE
-# =============================================================================
-
 def tracer_comparaison_hauteurs(inventaire: gpd.GeoDataFrame,hauteurs: pd.DataFrame,chemin_figure: str) -> None:
     """Trace la hauteur ROE en fonction de la hauteur LiDAR (avec y = x).
 
@@ -379,9 +338,8 @@ def tracer_comparaison_hauteurs(inventaire: gpd.GeoDataFrame,hauteurs: pd.DataFr
     print(f"\nFigure enregistrée : {chemin_figure}")
 
 
-# =============================================================================
+
 # PROGRAMME PRINCIPAL
-# =============================================================================
 
 if __name__ == "__main__":
 
@@ -404,5 +362,3 @@ if __name__ == "__main__":
     tracer_comparaison_hauteurs(inventaire, hauteurs, chemin_figure)
 
     print("\nTerminé.")
-    
-    
