@@ -7,6 +7,7 @@ sous-groupe 3. Lancer ce fichier (F5) enchaîne les tâches 1, 2 et 3.
 
 import numpy as np
 import pandas as pd
+import geopandas as gpd
 from shapely.geometry import LineString
 import scipy.interpolate as interp
 import matplotlib.pyplot as plt   # pour créer et enregistrer les figures .png
@@ -18,11 +19,6 @@ from tache2 import (ROE_maj, extraire_profil_en_long,
                     placer_ouvrages_sur_profil, DISTANCE_MAX_M)
 
 
-# =============================================================================
-# PARAMÈTRES (modifiables)
-# =============================================================================
-
-SEUIL_PLAT = 0.001           # pente sous laquelle le lit est plat (m/m)
 
 
 # =============================================================================
@@ -48,6 +44,10 @@ def distance_plat(tableau_profil: pd.DataFrame,
     distance : float
         Distance de plat (m).
     """
+    
+    SEUIL_PLAT = 0.001           # pente sous laquelle le lit est plat (m/m)
+    
+    
     print("\n--- Longueur des parties plates (retenues) ---")
     print(f"Longueur du cours d'eau BD TOPO : {cours_eau.length:.0f} m")
 
@@ -230,86 +230,123 @@ def superpose_profils(tableau_profils: pd.DataFrame,
     print(f"                       {chemin_sans}")
 
 
-def traiter_vallee(chemin_inventaire: str, chemin_bdtopo: list,
+def traiter_vallee(chemin_invent_MNT,chemin_inventaire: str, chemin_bdtopo: list,
                    chemin_bassin: str, chemin_rgealti: str,
-                   dossier_sortie: str) -> None:
-    """Lance tout le traitement du sous-groupe 2 sur une vallée.
-
-    Parameters
-    ----------
-    chemin_inventaire : str
-        Inventaire des ouvrages du sous-groupe 1 (shapefile).
-    chemin_bdtopo : list
-        Tronçons hydrographiques de la BD TOPO (liste de shapefiles).
-    chemin_bassin : str
-        Contour du bassin versant (shapefile).
-    chemin_rgealti : str
-        RGE ALTI 5 m de la vallée (.asc ou .tif, un seul fichier).
-    dossier_sortie : str
-        Dossier où écrire tableaux et figures (doit déjà exister).
+                   dossier_sortie: str, hauteurs, ROE_modif, tableau_profil, cours_eaux) -> pd.DataFrame:
+    """Lance le traitement pour chaque cours d'eau principal d'une vallée.
 
     Returns
     -------
-    None
+    pd.DataFrame
+        Tableau récapitulatif avec une ligne par cours d'eau :
+        nom_cours_eau, longueur_cours_eau_m, distance_plat_m,
+        nombre_ouvrages.
     """
-    # 1. Tâche 1 : ouvrages, cours d'eau principaux et hauteurs LiDAR
-    inventaire = lire_inventaire(chemin_inventaire)
-    cours_eau = lire_cours_eau_principaux(chemin_bdtopo, chemin_bassin)
-    hauteurs = mesurer_toutes_hauteurs(inventaire, cours_eau, DISTANCE_M)
+    
 
-    # 2. ROE mis à jour (noms de colonnes de 10 caractères max pour le .shp)
-    roe = ROE_maj(inventaire, hauteurs)
-    roe = roe.rename(columns={"haut_chute_ROE": "haut_ROE",
-                              "chemin_lidar": "chemin_lid",
-                              "source_haut": "src_haut"})
+    # 1. Ouvrages, cours d'eau principaux et hauteurs LiDAR
+    inventaire = gpd.read_file(chemin_invent_MNT)
+    cours_eaux = lire_cours_eau_principaux(
+        chemin_bdtopo, chemin_bassin)                   #à voir en fonction d'Iris
+
+    # 2. ROE mis à jour
+    roe = ROE_modif
+    roe = roe.rename(columns={
+        "haut_chute_ROE": "haut_ROE",
+        "chemin_lidar": "chemin_lid",
+        "source_haut": "src_haut"
+    })
     roe.to_file(dossier_sortie + "\\ROE_maj.shp")
+
     print(f"ROE mis à jour enregistré : {dossier_sortie}\\ROE_maj.shp")
 
-    # 3. Un profil par cours d'eau principal
-    for _, riviere in cours_eau.iterrows():
+    # 3. Traitement individuel de chaque cours d'eau
+    resultats = []
+
+    for idx, riviere in cours_eaux.iterrows():
+
         nom = riviere["nom_cours_eau"]
         ligne = riviere.geometry
+
         nom_fichier = nom.replace(" ", "_").replace("'", "_")
+
         print(f"\n================ {nom} ================")
 
-        tableau_profil, figure = extraire_profil_en_long(chemin_rgealti, ligne)
-        figure.savefig(dossier_sortie + "\\profil_actuel_" + nom_fichier + ".png",
-                       dpi=200, bbox_inches="tight")
+        # 3.1 Extraction du profil actuel
+        tableau_profil, figure = extraire_profil_en_long(
+            chemin_rgealti, ligne
+        )
+
+        figure.savefig(
+            dossier_sortie + "\\profil_actuel_" + nom_fichier + ".png",
+            dpi=200, bbox_inches="tight"
+        )
         plt.close(figure)
 
+        # 3.2 Positionnement des ouvrages
         ouvrages_profil, graphique = placer_ouvrages_sur_profil(
-            tableau_profil, inventaire, ligne, DISTANCE_MAX_M)
-        graphique.savefig(dossier_sortie + "\\profil_ouvrages_" + nom_fichier + ".png",
-                          dpi=200, bbox_inches="tight")
+            tableau_profil, inventaire, ligne, DISTANCE_MAX_M
+        )
+
+        graphique.savefig(
+            dossier_sortie + "\\profil_ouvrages_" + nom_fichier + ".png",
+            dpi=200, bbox_inches="tight"
+        )
         plt.close(graphique)
 
+        # 3.3 Calcul de la distance de plat
         distance = distance_plat(tableau_profil, ligne)
 
-        hauteur = ouvrages_profil.merge(hauteurs, on="id", how="left")
-        tableau_sans, graph_pente = profil_sans_ouvrage(tableau_profil, hauteur,
-                                                        distance, ligne)
-        graph_pente.savefig(dossier_sortie + "\\profil_sans_ouvrage_" + nom_fichier + ".png",
-                            dpi=200, bbox_inches="tight")
+        # 3.4 Récupération des hauteurs des ouvrages
+        hauteur = ouvrages_profil.merge(
+            hauteurs, on="id", how="left"
+        )
+
+        # 3.5 Reconstruction du profil sans ouvrage
+        tableau_sans, graph_pente = profil_sans_ouvrage(
+            tableau_profil, hauteur, distance, ligne
+        )
+
+        graph_pente.savefig(
+            dossier_sortie + "\\profil_sans_ouvrage_" + nom_fichier + ".png",
+            dpi=200, bbox_inches="tight"
+        )
         plt.close(graph_pente)
 
-        superpose_profils(tableau_profil, tableau_sans, nom,
-                          dossier_sortie + "\\profils_" + nom_fichier + ".png",
-                          ligne)
+        # 3.6 Superposition des profils et export CSV
+        superpose_profils(
+            tableau_profil,
+            tableau_sans,
+            nom,
+            dossier_sortie + "\\profils_" + nom_fichier + ".png",
+            ligne
+        )
 
+        # 3.7 Enregistrement des résultats du cours d'eau
+        resultats.append({
+            "nom_cours_eau": nom,
+            "longueur_cours_eau_m": ligne.length,
+            "distance_plat_m": distance,
+            "nombre_ouvrages": len(hauteur)
+        })
+
+    # 4. Tableau récapitulatif de tous les cours d'eau
+    tableau_resultats = pd.DataFrame(resultats)
+
+    # Export du tableau récapitulatif
+    chemin_resultats = dossier_sortie + "\\resultats_cours_eau.csv"
+
+    tableau_resultats.to_csv(
+        chemin_resultats,
+        sep=";",
+        decimal=".",
+        index=False,
+        encoding="utf-8"
+    )
+
+    print("\n--- Récapitulatif des cours d'eau ---")
+    print(tableau_resultats.to_string(index=False))
+    print(f"\nRésultats enregistrés : {chemin_resultats}")
     print("\nTerminé.")
 
-
-# =============================================================================
-# PROGRAMME PRINCIPAL
-# =============================================================================
-
-if __name__ == "__main__":
-    from tache1 import CHEMIN_INVENTAIRE, CHEMIN_BDTOPO, CHEMIN_BASSIN
-
-    # >>> À COMPLÉTER : MNT RGE ALTI 5 m du bassin (un seul fichier .asc ou .tif)
-    CHEMIN_RGEALTI = r"H:\TD_info\donnees\donnees_originales\RGEALTI\MNT_bassin.asc"
-    # >>> À COMPLÉTER : dossier des sorties (doit déjà exister)
-    DOSSIER_SORTIE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2"
-
-    traiter_vallee(CHEMIN_INVENTAIRE, CHEMIN_BDTOPO, CHEMIN_BASSIN,
-                   CHEMIN_RGEALTI, DOSSIER_SORTIE)
+    return tableau_resultats
