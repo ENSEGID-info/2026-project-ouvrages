@@ -12,23 +12,13 @@ import topotoolbox as tt
 import matplotlib.pyplot as plt   # pour créer et enregistrer les figures .png
 
 
-# =============================================================================
-# PARAMÈTRES (modifiables)
-# =============================================================================
-
-SEUIL_RIVIERE_M2 = 1000000   # aire drainée minimale d'un pixel de rivière (m2)
-TOLERANCE_TRACE_M = 50       # écart max entre la rivière du MNT et la BD TOPO (m)
-DISTANCE_MAX_M = 50          # écart max entre un ouvrage et la rivière (m)
-
-# réseau de rivières déjà calculé pour un MNT (évite de le recalculer)
-RESEAUX_CALCULES = {}
 
 
 # =============================================================================
 # 3. MODIFICATION DU ROE
 # =============================================================================
 
-def ROE_maj(ROE: gpd.GeoDataFrame,
+def ROE_maj(chemin_ROE: str,
             hauteurs: pd.DataFrame) -> gpd.GeoDataFrame:
     """Ajoute lorsqu'elle n'y est pas, dans le ROE la hauteur mesurée avec le LiDAR pour chaque ouvrage.
 
@@ -47,6 +37,8 @@ def ROE_maj(ROE: gpd.GeoDataFrame,
         aucune).
     """
     print("\n--- Mise à jour du ROE ---")
+
+    ROE = gpd.read_file(chemin_ROE)
 
     # Étape 1 : on ajoute la hauteur LiDAR à chaque ouvrage du ROE
     ROE_modifie = ROE.merge(hauteurs[["id", "haut_lidar"]], on="id", how="left")
@@ -72,12 +64,12 @@ def ROE_maj(ROE: gpd.GeoDataFrame,
 # 4. PROFIL EN LONG ACTUEL (RGE ALTI 5 m)
 # =============================================================================
 
-def extraire_profil_en_long(chemin_mnt: str, cours_eau: LineString) -> tuple:
-    """Extrait le profil en long d'un cours d'eau sur le MNT à l'aide de la fonction plotdz de topotoolbox pour chaque cours d'eaux principaux.
+def extraire_profil_en_long(chemin_rge: str, cours_eau: LineString) -> tuple:
+    """Extrait le profil en long d'un cours d'eau sur le MNT à l'aide de la fonction plotdz de topotoolbox pour chaque cours d'eau principal.
 
     Parameters
     ----------
-    chemin_mnt : str
+    chemin_rge : str
         Chemin du RGE ALTI 5 m (.asc ou .tif, Lambert 93, altitudes en m).
     cours_eau : LineString
         Tracé du cours d'eau de la BD TOPO (Lambert 93).
@@ -91,16 +83,21 @@ def extraire_profil_en_long(chemin_mnt: str, cours_eau: LineString) -> tuple:
         Courbe du profil en long tracée avec plotdz.
     """
     print("\n--- Extraction du profil en long ---")
+    
+    
+    SEUIL_RIVIERE_M2 = 1000000   # aire drainée minimale d'un pixel de rivière (m2)
+    TOLERANCE_TRACE_M = 50       # écart max entre la rivière du MNT et la BD TOPO (m)
+    RESEAUX_CALCULES = {}
 
     # Étape 1 : lecture du MNT et réseau de rivières (calculé une seule fois)
-    if chemin_mnt not in RESEAUX_CALCULES:
+    if chemin_rge not in RESEAUX_CALCULES:
         print("Lecture du MNT et calcul des écoulements (peut prendre du temps)...")
-        mnt = tt.read_tif(chemin_mnt)
+        mnt = tt.read_tif(chemin_rge)
         mnt.z[mnt.z < -500] = np.nan          # valeurs vides du MNT
         flux = tt.FlowObject(mnt)
         reseau = tt.StreamObject(flux, units="m2", threshold=SEUIL_RIVIERE_M2)
-        RESEAUX_CALCULES[chemin_mnt] = (mnt, reseau)
-    mnt, reseau = RESEAUX_CALCULES[chemin_mnt]
+        RESEAUX_CALCULES[chemin_rge] = (mnt, reseau)
+    mnt, reseau = RESEAUX_CALCULES[chemin_rge]
     print(f"Pixels de rivière dans le MNT : {len(reseau.x)}")
 
     # Étape 2 : on garde les pixels de rivière proches du tracé BD TOPO
@@ -139,17 +136,17 @@ def extraire_profil_en_long(chemin_mnt: str, cours_eau: LineString) -> tuple:
 
 
 def placer_ouvrages_sur_profil(tableau_profil: pd.DataFrame,
-                               inventaire: gpd.GeoDataFrame,
+                               chemin_invent_MNT: str,
                                cours_eau: LineString,
-                               distance_max_m: float) -> tuple:
-    """Projette chaque ouvrage sur le cours d'eau et donne sa position pour chaque cours d'eaux principaux.
+                               distance_max_m: float = 50) -> tuple:
+    """Projette chaque ouvrage sur le cours d'eau et donne sa position pour chaque cours d'eau principal.
 
     Parameters
     ----------
     tableau_profil : pd.DataFrame
         Sortie de extraire_profil_en_long.
-    inventaire : gpd.GeoDataFrame
-        Sortie de lire_inventaire.
+    chemin_inventè=_MNT: str
+        inventaire.
     cours_eau : LineString
         Tracé du cours d'eau (Lambert 93).
     distance_max_m : float
@@ -164,6 +161,9 @@ def placer_ouvrages_sur_profil(tableau_profil: pd.DataFrame,
         distance à l'exutoire, avec les ouvrages.
     """
     print("\n--- Placement des ouvrages sur le profil ---")
+    
+    inventaire = gpd.read_file(chemin_invent_MNT)
+
 
     # Étape 1 : ouvrages assez proches du cours d'eau
     distances = inventaire.geometry.distance(cours_eau)
