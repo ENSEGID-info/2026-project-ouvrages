@@ -4,7 +4,7 @@
 ##Importation des bibliothèques
 
 import geopandas as gpd
-import panda as pd
+
 import shapely.geometry
 import matplotlib.pyplot as plt
 
@@ -214,10 +214,3 @@ def carte_colore(chemin_invent_MNT) -> plt.figure :
 
     plt.tight_layout()
     plt.show()
-
-
-
-chemin_invent_MNT = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\inventaire_ouvrages_avec_mnt.shp"
-chemin_bd = "H:\\TD_info\\donnees\\BDTOPO\\BDTOPO\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO\\1_DONNEES_LIVRAISON_2026-09-00210\\BDT_3-5_SHP_LAMB93_D064_ED2026-09-15\\BATI\\CONSTRUCTION_LINEAIRE.shp"
-chemin_roe = "H:\\TD_info\\donnees\\SANDRE-EAU-FRANCE\\SANDRE-EAU-FRANCE\\ObstEcoul_FXX-shp"
-chemin_sortie = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\inventaire.shp"
