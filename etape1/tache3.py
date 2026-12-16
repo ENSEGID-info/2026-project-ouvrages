@@ -1,3 +1,6 @@
+#EVAN
+
+
 import time
 from pathlib import Path
 
@@ -7,8 +10,8 @@ import requests
 def tableau_ouvrages_usage(
     inventaire: gpd.GeoDataFrame,
     chemin_sortie_csv: str,
-    chemin_sortie_shp: str = "shapefiles_avec_vallee/test.shp",
-    chemin_bassin: str = "shapefiles/bassins_versants.shp",
+    chemin_sortie_shp: str,
+    chemin_bassin: str = "H:\\TD_info\\donnes\\BASSINS_VERSANTS\\bassins_versants.shp",
     col_usage: str = "usage",
     col_vallee: str = "vallee",
 ) -> str:
@@ -76,15 +79,15 @@ def tableau_ouvrages_usage(
     # sep=";" et utf-8-sig pour une ouverture correcte dans Excel en français
     tableau.to_csv(chemin_csv, index=False, sep=";", encoding="utf-8-sig")
 
-    return str(chemin_csv)
+    return str(chemin_shp)
 
 
 
 def extrait_mnt_lidar(
-    fichier_entree="../donnees/test.shp",
+    fichier_entree,
     col_id="id",                              # à adapter au nom de ta colonne d'identifiants
-    dossier_sortie="../donnees/liste MNT lidar",
-    fichier_sortie="../donnees/inventaire_ouvrages_avec_mnt.shp",
+    dossier_sortie="H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\liste_MNT_lidar",
+    fichier_sortie="H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\inventaire_ouvrages_avec_mnt.shp",
     col_chemin="chemin_mnt",                  # 10 caractères max pour un shapefile
     chemin_absolu=True,
     cote_m=200,
@@ -192,4 +195,3 @@ def extrait_mnt_lidar(
 
     
     
-    pass
