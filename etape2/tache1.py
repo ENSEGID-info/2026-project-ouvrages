@@ -24,13 +24,13 @@ from shapely.geometry import LineString
 from shapely.ops import linemerge
 
 
-CHEMIN_INVENTAIRE = r"H:\TD_info\donnees\donnees_fausses\sorties_SG1\ouvrages.shp"
+CHEMIN_INVENTAIRE = r"H:\TD_info\donnees\inventaire_ouvrages_avec_mnt.shp"
 CHEMIN_BDTOPO = [r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"]
-CHEMIN_BASSIN = r"H:\TD_info\donnees\donnees_originales\geologie_decoupee_ossau.shp"
+CHEMIN_BASSIN = r"H:\TD_info\donnees\bassin_1_Ossau_Oloron.shp"
 CHEMIN_TABLEAU = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute.csv"
 CHEMIN_FIGURE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs.png"
 
-# --- Paramètres de mesure (modifiables) ---
+# Paramètres de mesure
 DISTANCE_M = 5.0            # longueur lue de chaque côté de l'ouvrage (< 100 m)
 PAS_M = 1.0                  # un point d'altitude tous les PAS_M mètres
 MARGE_M = 2.0                # zone ignorée juste autour de l'ouvrage (la marche elle-même)
@@ -38,7 +38,51 @@ DISTANCE_MAX_OUVRAGE_M = 10  # un ouvrage trop loin d'un cours d'eau est ignoré
 LONGUEUR_MIN_COURS_EAU_M = 5000  # en dessous, le cours d'eau n'est pas "principal"
 
 
+def enregistrer_bassins(chemin_shp, dossier_sortie, champ_nom="nom"):
+    """Regroupe les entités qui se touchent ou se chevauchent, fusionne
+    chaque groupe en un seul bassin et enregistre chaque bassin dans son
+    propre shapefile, dans le dossier `dossier_sortie` (qui doit exister).
+    """
+    gdf = gpd.read_file(chemin_shp)
+    dossier_sortie = dossier_sortie.rstrip("/\\")
 
+    # Étape 1 : regroupement des entités en contact (composantes connexes)
+    groupe = list(range(len(gdf)))
+
+    def racine(i):
+        while groupe[i] != i:
+            groupe[i] = groupe[groupe[i]]
+            i = groupe[i]
+        return i
+
+    geoms = gdf.geometry.values
+    for i in range(len(gdf)):
+        for j in range(i + 1, len(gdf)):
+            if geoms[i].intersects(geoms[j]):
+                groupe[racine(j)] = racine(i)
+
+    gdf["_groupe"] = [racine(i) for i in range(len(gdf))]
+
+    # Étape 2 : fusion de chaque groupe et enregistrement
+    chemins = []
+    for numero, (_, sous) in enumerate(gdf.groupby("_groupe"), start=1):
+        fusion = sous.geometry.union_all()
+        bassin = gpd.GeoDataFrame(
+            {
+                "nom": ["+".join(sous[champ_nom])],
+                "nb_entites": [len(sous)],
+                "aire_km2": [round(fusion.area / 1e6, 2)],
+            },
+            geometry=[fusion],
+            crs=gdf.crs,
+        )
+        nom_fichier = "_".join(sous[champ_nom]).replace(" ", "_")
+        chemin = f"{dossier_sortie}/bassin_{numero}_{nom_fichier}.shp"
+        bassin.to_file(chemin, encoding="utf-8")
+        chemins.append(chemin)
+        print(f"Bassin {numero} ({len(sous)} entité(s)) -> {chemin}")
+
+    return chemins
 def lire_inventaire(chemin_inventaire: str) -> gpd.GeoDataFrame:
     """Lit l'inventaire des ouvrages produit par le sous-groupe 1.
 
@@ -63,7 +107,7 @@ def lire_inventaire(chemin_inventaire: str) -> gpd.GeoDataFrame:
      # Étape 1bis : un shapefile coupe les noms de colonnes à 10 caractères,
     # on remet les noms complets utilisés dans le reste du script
     inventaire = inventaire.rename(columns={"haut_chute": "haut_chute_ROE",
-                                        "chemin_lid": "chemin_lidar"})
+                                        "chemin_mnt": "chemin_lidar"})
     # Étape 2 : vérification des colonnes dont on a besoin
     colonnes_attendues = ["id","haut_chute_ROE","chemin_lidar"]
     for colonne in colonnes_attendues:
@@ -160,9 +204,7 @@ def lire_cours_eau_principaux(chemin_bdtopo: str,
     return cours_eau
 
 
-def filtrer_ouvrages_sur_cours_eau(inventaire: gpd.GeoDataFrame,
-                                   cours_eau: gpd.GeoDataFrame,
-                                   distance_max_m: float) -> gpd.GeoDataFrame:
+def filtrer_ouvrages_sur_cours_eau(inventaire: gpd.GeoDataFrame, cours_eau: gpd.GeoDataFrame, distance_max_m: float) -> gpd.GeoDataFrame:
     """Garde uniquement les ouvrages situés sur un cours d'eau principal.
 
     Parameters
@@ -298,7 +340,11 @@ def tracer_comparaison_hauteurs(inventaire: gpd.GeoDataFrame,hauteurs: pd.DataFr
     nombre_total = len(donnees)
     nb_roe = donnees["haut_chute_ROE"].notna().sum()
     nb_lidar = donnees["haut_lidar"].notna().sum()
-    donnees = donnees.dropna(subset=["haut_chute_ROE", "haut_lidar"]) # supprimer les lignes ou il n'y a pas les deux hauteurs
+    for col in ["haut_lidar", "haut_chute_ROE"]:
+        donnees[col] = pd.to_numeric(
+        donnees[col].astype(str).str.replace(",", ".", regex=False).str.strip(),errors="coerce",)
+
+    donnees = donnees.dropna(subset=["haut_lidar", "haut_chute_ROE"]) # supprimer les colonnes où il n'y a pas les deux colonnes
     nb_les_deux = len(donnees)
 
     print(f"Ouvrages avec hauteur ROE   : {nb_roe} sur {nombre_total} " f"({100 * nb_roe / nombre_total:.1f} %)")
@@ -334,23 +380,22 @@ def tracer_comparaison_hauteurs(inventaire: gpd.GeoDataFrame,hauteurs: pd.DataFr
     # Étape 8 : enregistrement
     fig.savefig(chemin_figure, dpi=200, bbox_inches="tight")
     plt.show()
-    plt.close(fig)
     print(f"\nFigure enregistrée : {chemin_figure}")
 
-
+    
 
 # PROGRAMME PRINCIPAL
 
 if __name__ == "__main__":
 
     # 1. Lecture
+    enregistrer_bassins(r"H:\TD_info\donnees\bassins_versants.shp",r"H:\TD_info\donnees",)
     inventaire = lire_inventaire(CHEMIN_INVENTAIRE)
     cours_eau = lire_cours_eau_principaux(CHEMIN_BDTOPO, CHEMIN_BASSIN)
 
     # 2. Mesure des hauteurs sur le LiDAR
     inventaire_filtre = filtrer_ouvrages_sur_cours_eau(inventaire, cours_eau, DISTANCE_MAX_OUVRAGE_M)
     hauteurs = mesurer_toutes_hauteurs(inventaire_filtre, cours_eau, DISTANCE_M)
-
 
     # 4. Tableau final
     chemin_tableau = CHEMIN_TABLEAU
