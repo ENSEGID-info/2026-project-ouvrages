@@ -79,15 +79,12 @@ def tableau_ouvrages_usage(
     return str(chemin_csv)
 
 
-if __name__ == "__main__":
-    inventaire = gpd.read_file("shapefiles/test.shp")
-    print(tableau_ouvrages_usage(inventaire, "resultats/ouvrages_par_usage_vallee.csv"))
 
 def extrait_mnt_lidar(
-    fichier_entree="shapefiles_avec_vallee/test.shp",
+    fichier_entree="../donnees/test.shp",
     col_id="id",                              # à adapter au nom de ta colonne d'identifiants
-    dossier_sortie="liste MNT lidar",
-    fichier_sortie="shapefiles_avec_mnt/inventaire_ouvrages.shp",
+    dossier_sortie="../donnees/liste MNT lidar",
+    fichier_sortie="../donnees/inventaire_ouvrages_avec_mnt.shp",
     col_chemin="chemin_mnt",                  # 10 caractères max pour un shapefile
     chemin_absolu=True,
     cote_m=200,
@@ -189,9 +186,6 @@ def extrait_mnt_lidar(
     return erreurs
 
 
-if __name__ == "__main__":
-    extrait_mnt_lidar()
-    
     
     
 
