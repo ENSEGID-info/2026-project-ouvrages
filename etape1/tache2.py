@@ -45,15 +45,6 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import csv 
 
-        
-inventaire_ouvrages=gpd.read_file("H:/TD_info/Inventaire odile")
-print(inventaire_ouvrages.columns) 
-print(inventaire_ouvrages.head())
-inventaire_ouvrages.plot()
-plt.show()
-
-
-print(inventaire_ouvrages.columns.tolist())
 
 
 def comparaison_source(inventaire_ouvrages):
@@ -96,7 +87,7 @@ def taux_donnes(inventaire_ouvrages):
     taux.to_file("taux_donnees.shp",driver="ESRI Shapefile",encoding="UTF-8") # Exporter
     return taux
 
-print(inventaire_ouvrages["haut_chute"])
+
 
 
 def figure_hauteur_de_chute4(inventaire_ouvrages):
