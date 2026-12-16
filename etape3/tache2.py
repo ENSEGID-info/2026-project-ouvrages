@@ -73,7 +73,7 @@ def volume_vallée(volume_stocké : float):
     -------
     sum : float
     """
-    pass
+    return sum(volume_stocké)
     
     
     
@@ -92,7 +92,7 @@ def part_bassin (surface_eau_ouvrage : float, surface_eau_bassin : float):
     -------
     (surface_eau_ouvrage/surface_eau_bassin)*100 : float
     """
-    pass
+    return (surface_eau_ouvrage/surface_eau_bassin)*100
     
 chemin_BD_TOPO = "H:\\AD\TD_info\\donnees\\donnees_originales\\BDTOPO\\BDTOPO\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO_3-5_TOUSTHEMES_SHP_LAMB93_D064_2026-09-15\\BDTOPO\\1_DONNEES_LIVRAISON_2026-09-00210\\BDT_3-5_SHP_LAMB93_D064_ED2026-09-15\\HYDROGRAPHIE"
 chemin_MNT = "C:\\Users\\abarry007\\Downloads\\Ouvrages (1)\\Ouvrages\\donnees_fausses\\sorties_SG2\\ObstEcoul_FXX-shp\\mnt_ossau.tif"
