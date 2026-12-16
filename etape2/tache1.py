@@ -24,8 +24,7 @@ from shapely.geometry import LineString
 from shapely.ops import linemerge
 
 
-CHEMIN_INVENTAIRE = r"H:\TD_info\donnees\inventaire_ouvrages_avec_mnt.shp"
-CHEMIN_BDTOPO = [r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"]
+
 CHEMIN_BASSIN = r"H:\TD_info\donnees\bassin_1_Ossau_Oloron.shp"
 CHEMIN_TABLEAU = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute.csv"
 CHEMIN_FIGURE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs.png"
@@ -83,6 +82,8 @@ def enregistrer_bassins(chemin_shp, dossier_sortie, champ_nom="nom"):
         print(f"Bassin {numero} ({len(sous)} entité(s)) -> {chemin}")
 
     return chemins
+
+
 def lire_inventaire(chemin_inventaire: str) -> gpd.GeoDataFrame:
     """Lit l'inventaire des ouvrages produit par le sous-groupe 1.
 
@@ -386,24 +387,24 @@ def tracer_comparaison_hauteurs(inventaire: gpd.GeoDataFrame,hauteurs: pd.DataFr
 
 # PROGRAMME PRINCIPAL
 
-if __name__ == "__main__":
+# if __name__ == "__main__":
 
-    # 1. Lecture
-    enregistrer_bassins(r"H:\TD_info\donnees\bassins_versants.shp",r"H:\TD_info\donnees",)
-    inventaire = lire_inventaire(CHEMIN_INVENTAIRE)
-    cours_eau = lire_cours_eau_principaux(CHEMIN_BDTOPO, CHEMIN_BASSIN)
+#     # 1. Lecture
+#     enregistrer_bassins(r"H:\TD_info\donnees\bassins_versants.shp",r"H:\TD_info\donnees",)
+#     inventaire = lire_inventaire(CHEMIN_INVENTAIRE)
+#     cours_eau = lire_cours_eau_principaux(CHEMIN_HYDRO, CHEMIN_BASSIN)
 
-    # 2. Mesure des hauteurs sur le LiDAR
-    inventaire_filtre = filtrer_ouvrages_sur_cours_eau(inventaire, cours_eau, DISTANCE_MAX_OUVRAGE_M)
-    hauteurs = mesurer_toutes_hauteurs(inventaire_filtre, cours_eau, DISTANCE_M)
+#     # 2. Mesure des hauteurs sur le LiDAR
+#     inventaire_filtre = filtrer_ouvrages_sur_cours_eau(inventaire, cours_eau, DISTANCE_MAX_OUVRAGE_M)
+#     hauteurs = mesurer_toutes_hauteurs(inventaire_filtre, cours_eau, DISTANCE_M)
 
-    # 4. Tableau final
-    chemin_tableau = CHEMIN_TABLEAU
-    hauteurs.to_csv(chemin_tableau, index=False, sep=";", decimal=",", encoding="utf-8-sig")
-    print(f"\nTableau enregistré : {chemin_tableau}")
+#     # 4. Tableau final
+#     chemin_tableau = CHEMIN_TABLEAU
+#     hauteurs.to_csv(chemin_tableau, index=False, sep=";", decimal=",", encoding="utf-8-sig")
+#     print(f"\nTableau enregistré : {chemin_tableau}")
 
-    # 5. Figure
-    chemin_figure = CHEMIN_FIGURE
-    tracer_comparaison_hauteurs(inventaire, hauteurs, chemin_figure)
+#     # 5. Figure
+#     chemin_figure = CHEMIN_FIGURE
+#     tracer_comparaison_hauteurs(inventaire, hauteurs, chemin_figure)
 
-    print("\nTerminé.")
+#     print("\nTerminé.")
