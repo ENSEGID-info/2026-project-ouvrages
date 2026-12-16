@@ -12,34 +12,7 @@ def tableau_ouvrages_usage(
     col_usage: str = "usage",
     col_vallee: str = "vallee",
 ) -> str:
-    """Crée un tableau du nombre et du % d'ouvrages par usage et par vallée,
-    l'enregistre en CSV, et crée un shapefile des ouvrages situés dans les
-    vallées étudiées avec le nom de leur vallée.
 
-    Les ouvrages qui n'appartiennent à aucune vallée sont exclus du shapefile
-    et du tableau.
-
-    Parameters :
-        inventaire : gpd.GeoDataFrame
-            Tableau contenant pour chaque ouvrage : id, sources, type, état,
-            usage, hauteur de chute (avec une géométrie).
-        chemin_sortie_csv : str
-            Chemin du fichier CSV de sortie.
-        chemin_sortie_shp : str
-            Chemin du shapefile de sortie (ouvrages + colonne de la vallée).
-        chemin_bassin : str
-            Chemin du shapefile des bassins versants.
-        col_usage : str
-            Nom de la colonne d'usage dans l'inventaire.
-        col_vallee : str
-            Nom de la colonne de la vallée dans le shapefile des bassins
-            versants. Elle porte le même nom dans le shapefile de sortie.
-
-    Returns :
-        chemin_csv : str
-            Chemin du fichier CSV contenant le nombre et le % d'ouvrages
-            par usage et par vallée.
-    """
     bassins = gpd.read_file(chemin_bassin)
     if bassins.crs is None:
         bassins = bassins.set_crs("EPSG:2154")
