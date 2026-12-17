@@ -1,43 +1,31 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Wed Dec 16 21:45:03 2026
-
-@author: irisp
-"""
+# IRIS
 
 import numpy as np
 import pandas as pd
 import geopandas as gpd
 import rasterio
 import matplotlib.pyplot as plt
-from shapely.geometry import LineString
 from shapely.ops import linemerge
 
 
-
-CHEMIN_INVENTAIRE = r"H:\TD_info\donnees\inventaire_ouvrages_avec_mnt.shp"
-CHEMIN_BDTOPO = [r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"]
-CHEMIN_BASSIN = r"H:\TD_info\donnees\bassin_1_Ossau_Oloron.shp"
-CHEMIN_TABLEAU = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute_Ossau.csv"
-CHEMIN_FIGURE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs_Ossau.png"
-CHEMIN_BASSIN_SOULE = r"H:\TD_info\donnees\bassin_2_Saison_Mauleon_SteEngrace_Licq.shp"
-CHEMIN_TABLEAU_SOULE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute_Soule.csv"
-CHEMIN_FIGURE_SOULE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs_Soule.png"
+chemin_inventaire = r"H:\TD_info\donnees\inventaire_ouvrages_avec_mnt.shp"
+chemin_bdtopo_hydro = [r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"]
+chemin_bassin_Ossau = r"H:\TD_info\donnees\bassin_1_Ossau_Oloron.shp"
+chemin_tableau_Ossau = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute_Ossau.csv"
+chemin_figure_Ossau = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs_Ossau.png"
+chemin_bassin_Soule = r"H:\TD_info\donnees\bassin_2_Saison_Mauleon_SteEngrace_Licq.shp"
+chemin_tableau_Soule = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute_Soule.csv"
+chemin_figure_Soule = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs_Soule.png"
 
 # Paramètres de mesure
-DISTANCE_M = 5.0            # longueur lue de chaque côté de l'ouvrage (< 100 m)
-PAS_M = 1.0                  # un point d'altitude tous les PAS_M mètres
-MARGE_M = 2.0                # zone ignorée juste autour de l'ouvrage (la marche elle-même)
-DISTANCE_MAX_OUVRAGE_M = 30  # un ouvrage trop loin d'un cours d'eau est ignoré
-LONGUEUR_MIN_COURS_EAU_M = 5000  # en dessous, le cours d'eau n'est pas "principal"
+distance_m = 5.0            # longueur lue de chaque côté de l'ouvrage (< 100 m)
+distance_max_ouvrage_m = 30  # ouvrage trop loin d'un cours d'eau ignoré
+longeur_min_cours_eau_m = 5000  # limite taille cours d'eau principal
 
 
-def enregistrer_bassins(chemin_shp, dossier_sortie, champ_nom="nom"):
-    """Regroupe les entités qui se touchent ou se chevauchent, fusionne
-    chaque groupe en un seul bassin et enregistre chaque bassin dans son
-    propre shapefile, dans le dossier `dossier_sortie` (qui doit exister).
-    """
-    ensemble_bassin = gpd.read_file(chemin_shp)
+def enregistrer_bassins(chemin_bassins_groupés, dossier_sortie, champ_nom="nom"):
+    
+    ensemble_bassin = gpd.read_file(chemin_bassins_groupés)
 
     # Étape 1 : on regroupe les unités en contact
     geoms = ensemble_bassin.geometry.values # récupèrer la géométire des bassins
@@ -53,8 +41,7 @@ def enregistrer_bassins(chemin_shp, dossier_sortie, champ_nom="nom"):
     # Étape 2 : on fusionne les groupes et on les enregistre au format shp
     chemins = []
     for numero, (_, sous) in enumerate(ensemble_bassin.groupby("numero_bassin"), start=1):
-    #for numero, groupe in enumerate(ensemble_bassin.groupby("numero_bassin"), start=1):
-        #sous = groupe[1]
+
         fusion = sous.geometry.union_all()
         bassin = gpd.GeoDataFrame({"nom": ["+".join(sous[champ_nom])],
                                    "nb_entites": [len(sous)],
@@ -181,9 +168,9 @@ def lire_cours_eau_principaux(chemin_bdtopo: str,
     print(f"Cours d'eau nommés : {len(cours_eau)}")
 
     # Étape 8 : on garde les cours d'eau "principaux"
-    cours_eau = cours_eau[cours_eau["longueur_m"] >= LONGUEUR_MIN_COURS_EAU_M]
+    cours_eau = cours_eau[cours_eau["longueur_m"] >= longeur_min_cours_eau_m]
     cours_eau = cours_eau.reset_index(drop=True) #renumerote correctement les index 
-    print(f"Cours d'eau principaux (>= {LONGUEUR_MIN_COURS_EAU_M} m) : {len(cours_eau)}")
+    print(f"Cours d'eau principaux (>= {longeur_min_cours_eau_m} m) : {len(cours_eau)}")
     print(cours_eau[["nom_cours_eau", "longueur_m"]].head(len(cours_eau)))
 
     return cours_eau
@@ -263,9 +250,9 @@ def lire_cours_eau_principaux_Soule(chemin_bdtopo: str,
     print(f"Cours d'eau nommés : {len(cours_eau_Soule)}")
 
     # Étape 8 : on garde les cours d'eau "principaux"
-    cours_eau_Soule = cours_eau_Soule[cours_eau_Soule["longueur_m"] >= LONGUEUR_MIN_COURS_EAU_M]
+    cours_eau_Soule = cours_eau_Soule[cours_eau_Soule["longueur_m"] >= longeur_min_cours_eau_m]
     cours_eau_Soule = cours_eau_Soule.reset_index(drop=True) #renumerote correctement les index 
-    print(f"Cours d'eau principaux (>= {LONGUEUR_MIN_COURS_EAU_M} m) : {len(cours_eau_Soule)}")
+    print(f"Cours d'eau principaux (>= {longeur_min_cours_eau_m} m) : {len(cours_eau_Soule)}")
     print(cours_eau_Soule[["nom_cours_eau", "longueur_m"]].head(len(cours_eau_Soule)))
 
     return cours_eau_Soule
@@ -623,56 +610,28 @@ def tracer_comparaison_hauteurs_Soule(inventaire: gpd.GeoDataFrame,hauteurs_Soul
     plt.show()
     print(f"\nFigure enregistrée : {chemin_figure_Soule}")    
 
-# PROGRAMME PRINCIPAL
+# fonction qui regroupe l'ensemble des informations pour chaque vallée afin de simplifier étape 2
 def ensemble_Soule ():
-    # 1. Lecture des cours d'eau et de l'inventaire
-    inventaire = lire_inventaire(CHEMIN_INVENTAIRE)
-
-    cours_eau_Soule = lire_cours_eau_principaux_Soule(CHEMIN_BDTOPO,CHEMIN_BASSIN_SOULE)
-    # 2. Filtrage des ouvrages
-    inventaire_filtre_Soule = filtrer_ouvrages_sur_cours_eau_Soule(inventaire,cours_eau_Soule,DISTANCE_MAX_OUVRAGE_M)
-
-    # 3. Mesure des hauteurs LiDAR
-    hauteurs_Soule = mesurer_toutes_hauteurs_Soule(inventaire_filtre_Soule,cours_eau_Soule,DISTANCE_M)
-
-    # 4. Enregistrement du tableau
-    hauteurs_Soule.to_csv(CHEMIN_TABLEAU_SOULE,index=False,sep=";",decimal=",", encoding="utf-8-sig")
-    print(f"\nTableau enregistré : {CHEMIN_TABLEAU_SOULE}")
-
-    # 5. Création de la figure
-    chemin_figure_Soule = CHEMIN_FIGURE_SOULE
-    tracer_comparaison_hauteurs_Soule(inventaire,hauteurs_Soule,CHEMIN_FIGURE_SOULE)
-    print("\nTraitement de la Soule terminé.")
+    inventaire = lire_inventaire(chemin_inventaire)
+    cours_eau_Soule = lire_cours_eau_principaux_Soule(chemin_bdtopo_hydro,chemin_bassin_Soule)
+    inventaire_filtre_Soule = filtrer_ouvrages_sur_cours_eau_Soule(inventaire,cours_eau_Soule, distance_max_ouvrage_m)
+    hauteurs_Soule = mesurer_toutes_hauteurs_Soule(inventaire_filtre_Soule,cours_eau_Soule,distance_m)
+    hauteurs_Soule.to_csv(chemin_tableau_Soule,index=False,sep=";",decimal=",", encoding="utf-8-sig")
+    print("\nTableau enregistré")
+    tracer_comparaison_hauteurs_Soule(inventaire,hauteurs_Soule,chemin_figure_Soule)
+    print("\nTraitement de Soule terminé.")
     
+    return cours_eau_Soule, hauteurs_Soule
+
 def ensemble_Ossau (): 
-    inventaire = lire_inventaire(CHEMIN_INVENTAIRE)
-    cours_eau = lire_cours_eau_principaux(CHEMIN_BDTOPO, CHEMIN_BASSIN)
+    inventaire = lire_inventaire(chemin_inventaire)
+    cours_eau = lire_cours_eau_principaux(chemin_bdtopo_hydro, chemin_bassin_Ossau)
+    inventaire_filtre = filtrer_ouvrages_sur_cours_eau(inventaire, cours_eau, distance_max_ouvrage_m)
+    hauteurs = mesurer_toutes_hauteurs(inventaire_filtre, cours_eau, distance_m)
+    hauteurs.to_csv(chemin_tableau_Ossau, index=False, sep=";", decimal=",", encoding="utf-8-sig")
+    print("\nTableau enregistré")
+    tracer_comparaison_hauteurs(inventaire, hauteurs, chemin_figure_Ossau)
+    print("\nTraitement de Ossau terminé.")
     
-    # 2. Mesure des hauteurs sur le LiDAR
-    inventaire_filtre = filtrer_ouvrages_sur_cours_eau(inventaire, cours_eau, DISTANCE_MAX_OUVRAGE_M)
-    hauteurs = mesurer_toutes_hauteurs(inventaire_filtre, cours_eau, DISTANCE_M)
-    
-    # 4. Tableau final
-    chemin_tableau = CHEMIN_TABLEAU
-    hauteurs.to_csv(chemin_tableau, index=False, sep=";", decimal=",", encoding="utf-8-sig")
-    print(f"\nTableau enregistré : {chemin_tableau}")
-    
-    # 5. Figure
-    chemin_figure = CHEMIN_FIGURE
-    tracer_comparaison_hauteurs(inventaire, hauteurs, chemin_figure)
-    
-if __name__ == "__main__":
-
-    # 1. Lecture des bassins
-    enregistrer_bassins(r"H:\TD_info\donnees\bassins_versants.shp",r"H:\TD_info\donnees",)
-    
-    # Traitement du bassin d'Ossau-Oloron
-    ensemble_Ossau()
-
-    # Traitement du bassin de la Soule
-    ensemble_Soule()
-
-    print("\nTous les traitements sont terminés.") 
-
-    print("\nTerminé.")
+    return cours_eau, hauteurs
     
