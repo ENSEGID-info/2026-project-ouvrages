@@ -5,7 +5,6 @@ Created on Wed Dec 16 21:45:03 2026
 @author: irisp
 """
 
-
 import numpy as np
 import pandas as pd
 import geopandas as gpd
@@ -16,6 +15,8 @@ from shapely.ops import linemerge
 
 
 
+CHEMIN_INVENTAIRE = r"H:\TD_info\donnees\inventaire_ouvrages_avec_mnt.shp"
+CHEMIN_BDTOPO = [r"H:\TD_info\donnees\donnees_originales\BDTOPO\BDTOPO\HYDROGRAPHIE\TRONCON_HYDROGRAPHIQUE.shp"]
 CHEMIN_BASSIN = r"H:\TD_info\donnees\bassin_1_Ossau_Oloron.shp"
 CHEMIN_TABLEAU = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\hauteurs_chute_Ossau.csv"
 CHEMIN_FIGURE = r"H:\TD_info\donnees\donnees_calculees\sorties_SG2\comparaison_hauteurs_Ossau.png"
@@ -671,22 +672,7 @@ if __name__ == "__main__":
     # Traitement du bassin de la Soule
     ensemble_Soule()
 
-    print("\nTous les traitements sont terminés.")
-    
-    
-    
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
-    
-    
+    print("\nTous les traitements sont terminés.") 
 
     print("\nTerminé.")
     
